@@ -61,3 +61,6 @@ Proposal: use only `+ - * /`, comparisons, `Math.min`, `Math.max` and the intege
 Measure this in 2.5, on Cloudflare in 6.4, and settle it before leaderboards in 6.5. A free Worker request gets 10 ms of CPU time. A rough stand-in for a 70-lap replay took 6.6 ms on its first run on a laptop, and the real engine does more work.
 
 Proposal: speed up the engine first. If that is not enough, split a replay over several requests and save the race state between them. The paid plan has a higher limit but breaks the $0 budget.
+
+## 19. TypeScript 6.0, not 7
+The current `typescript-eslint` (8.79.0) accepts only TypeScript versions below 6.1, and lint enforces the engine rules. Upgrade when it supports 7.

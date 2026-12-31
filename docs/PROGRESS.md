@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** Stage 0 done.
-**Next:** 1.1
+**Now:** 1.1 done.
+**Next:** 1.2
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -10,7 +10,7 @@
 Done when: you can explain how rewind and fair comparison work.
 
 ## Stage 1: foundation
-- [ ] 1.1 Vite, React, TypeScript, Tailwind scaffold
+- [x] 1.1 Vite, React, TypeScript, Tailwind scaffold
 - [ ] 1.2 Lint, tests, CI
 - [ ] 1.3 Empty app deployed
 
