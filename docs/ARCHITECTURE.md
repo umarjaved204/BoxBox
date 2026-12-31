@@ -6,22 +6,25 @@ BoxBox simulates a race one lap at a time in a pure engine. The UI sends a decis
 UI decision -> Worker -> Pure engine -> New race state -> UI
 ```
 
+Races run entirely in the browser. From Stage 6, a Cloudflare Worker adds accounts, saves and leaderboards, and runs the same engine to verify scores.
+
 Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre values with ones fitted from real data.
 
 ## Race rules
 
-- 50 laps, dry, on one fictional track. 20 cars in 10 fictional teams. The player controls one car.
+- Dry races on several fictional tracks. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track has 50 laps, and the values below are for that track.
+- 20 cars in 10 fictional teams. The player controls one car.
 - The grid order is fixed in the config. Each car starts 0.2 s* behind the one ahead.
 - Compounds are soft, medium and hard. Each car must use at least two. A finisher that does not gets 30 s added to its time.
 - **Pit calls:** a call for lap L means the car stops at the end of lap L and starts lap L+1 on new tyres. Calls on the final lap are invalid.
 - **Pit cost:** 22 s* normally, 12 s* when lap L is run under the safety car.
-- **Retirements:** each car has a 0.08%* chance per lap, about 0.8 retirements per race. A car that retires on lap L does not complete it, and any pit call it had is void.
+- **Retirements:** each car has a 0.08%* chance per lap, about 0.8 retirements over 50 laps. A car that retires on lap L does not complete it, and any pit call it had is void.
 - **Safety car triggers:** a retirement (50%* chance), a random incident (0.5%* per lap) or a manual call by the player. Any trigger on lap L brings the safety car out from lap L+1, so the player always sees it before the first call it affects. Triggers are ignored while it is already out.
 - **Safety car end:** it stays for at least 3 laps*, then has a 50%* chance of leaving at the end of each lap.
 
 ### Simplifications
 
-- Every running car completes all 50 laps. There are no lapped cars or blue flags.
+- Every running car completes the full race distance. There are no lapped cars or blue flags.
 - Pit stops have no random delay, and teammates never queue in the pits.
 - There are no tyre warm-up, weather, DRS, damage or team orders.
 
@@ -33,13 +36,13 @@ lap time = base pace + driver + compound + tyre wear + fuel + noise   (then traf
 
 | Term | Value |
 |---|---|
-| Base pace | 90 s* |
+| Base pace | 90 s*, from the track |
 | Driver | 0 to 1.2 s* per car, from config |
 | Compound and wear | table below |
 | Fuel | 0.032 s* x laps remaining after this one |
 | Noise | `(u1 + u2 - 1) x 0.4` s*, from two keyed draws |
 
-Wear is `linear x age + 0.02 x max(0, age - cliff)^2`, where age is the wear already on the tyre at the start of the lap.
+Wear is `track wear factor x (linear x age + 0.02 x max(0, age - cliff)^2)`, where age is the wear already on the tyre at the start of the lap. The first track's wear factor is 1.
 
 | Compound | Offset (s) | Linear (s per lap) | Cliff (laps) |
 |---|---|---|---|
@@ -47,7 +50,7 @@ Wear is `linear x age + 0.02 x max(0, age - cliff)^2`, where age is the wear alr
 | Medium* | 0.5 | 0.055 | 23 |
 | Hard* | 0.8 | 0.035 | 34 |
 
-A check of tyre time plus green-flag pit cost, with no traffic or noise, puts the best soft/hard, soft/medium and medium/hard one-stops within 2.3 s of each other. The best two-stop is about 4 s slower than the best one-stop. No plan is obviously right, so traffic and safety cars can decide it.
+On the 50-lap first track, a check of tyre time plus green-flag pit cost, with no traffic or noise, puts the best soft/hard, soft/medium and medium/hard one-stops within 2.3 s of each other. The best two-stop is about 4 s slower than the best one-stop. No plan is obviously right, so traffic and safety cars can decide it.
 
 **Undercut:** new tyres are faster than worn ones, so stopping a lap earlier gains time.
 **Overcut:** staying out wins when the rival rejoins in traffic, when its new hards are slower than your healthy tyres, or when a safety car makes your later stop cheaper.
@@ -65,7 +68,7 @@ Pit loss is added after traffic, then cars are sorted by total time. Ties go to 
 
 ### Safety car laps
 
-The leader laps at 130 s*. Every other car's gap to the car ahead shrinks to `max(0.4, gap x 0.3)`* and nobody passes on track. Pit loss is then added as usual, so cars can still change places through stops. A safety car lap adds 0.5* to tyre age instead of 1.
+The leader laps 40 s* slower than base pace. Every other car's gap to the car ahead shrinks to `max(0.4, gap x 0.3)`* and nobody passes on track. Pit loss is then added as usual, so cars can still change places through stops. A safety car lap adds 0.5* to tyre age instead of 1.
 
 ## Rival strategy
 
@@ -85,11 +88,20 @@ It takes the compound with the lowest predicted tyre time over the remaining lap
 type CarId = number
 type Compound = 'soft' | 'medium' | 'hard'
 
+interface Track {
+  id: string
+  name: string
+  laps: number
+  basePace: number
+  wearFactor: number
+  pitLoss: number
+  safetyCarPitLoss: number
+}
+
 interface RaceConfig {
   seed: number
-  laps: number
   playerCar: CarId
-  track: Track                          // base pace, pit loss, safety car and traffic values
+  track: Track
   tyres: Record<Compound, TyreParams>   // offset, linear, cliff
   drivers: Driver[]                     // in grid order: id, name, team, pace, wearLimit, startCompound
 }
@@ -197,13 +209,36 @@ type FromPredictionWorker =
 
 Each reply carries the `id` of its request, so the UI can ignore results that are out of date.
 
+## Server (Stage 6)
+
+One Cloudflare Worker serves the site and the API, with a D1 database. Guests can play without an account. Sign-in uses Google or GitHub OAuth, so no passwords are stored.
+
+- **Saves:** track id, seed, engine version and decision log. Every read and write checks that the save belongs to the signed-in user.
+- **Leaderboards:** one per track, engine version and fixed challenge seed.
+- **Verification:** the browser submits only a track id, engine version and decision log. The server builds the config itself, including the challenge seed and player car, replays the log and calculates the finishing time. It rejects an old engine version, an invalid log, a manual safety car or a player car that did not finish.
+- **Account deletion:** removes the user's saves and leaderboard entries.
+
+`engineVersion` is a constant in `src/engine`. It changes whenever the same config and log would give a different result.
+
+### Limits
+
+- A free Worker request gets 10 ms of CPU time, and one replay has to fit. A rough stand-in for a 70-lap replay took 6.6 ms on its first run and 0.7 ms once warm, on a laptop. Milestone 2.5 times the real engine, and 6.4 measures it on Cloudflare.
+- Free daily limits are 100,000 Worker requests, 5 million D1 rows read and 100,000 rows written. Static files do not count.
+- The challenge seed is public and the engine runs in the browser, so players can rewind or search for the best plan. The leaderboard proves a result is possible, not that it was a first attempt.
+
+### Open until Stage 6
+
+- What happens to a save after the engine version changes.
+- The API routes, database schema and session design (6.1 and 6.2).
+
 ## Folders
 
 ```
 src/engine/          types, rng, tyres, laptime, pit, traffic, rivals, safetycar, step, replay
 src/worker/          messages, race worker, prediction worker
 src/ui/              components, charts, state
-src/data/            track, driver and tyre JSON
+src/data/            one JSON per track, plus drivers and tyres
+server/              auth, saves, leaderboard, D1 migrations (Stage 6)
 scripts/calibrate/   offline FastF1 tyre fitting
 tests/               unit, property, e2e
 .github/workflows/   lint, typecheck, test, build, deploy

@@ -1,11 +1,11 @@
 # Progress
 
-**Now:** Stage 0 drafted, waiting for review.
+**Now:** Stage 0 done.
 **Next:** 1.1
 
 ## Stage 0: design
-- [ ] 0.1 Race rules and lap time model (drafted)
-- [ ] 0.2 Architecture, engine types, decision log format (drafted)
+- [x] 0.1 Race rules and lap time model
+- [x] 0.2 Architecture, engine types, decision log format
 
 Done when: you can explain how rewind and fair comparison work.
 
@@ -18,13 +18,13 @@ Done when: a push runs all checks and the live URL loads.
 
 ## Stage 2: race engine, no UI
 - [ ] 2.1 Seeded random numbers and types
-- [ ] 2.2 Lap time, fuel, tyre wear
+- [ ] 2.2 Lap time, fuel, tyre wear, track config
 - [ ] 2.3 Pit stops, running order, gaps
 - [ ] 2.4 Traffic and overtaking
-- [ ] 2.5 Replay from the decision log
+- [ ] 2.5 Replay from the decision log, timed against the Worker's 10 ms CPU limit
 - [ ] 2.6 Rival pit strategy (added to the original plan)
 
-Done when: the same seed and decisions give an identical 50-lap result, and property tests pass.
+Done when: the same seed and decisions give an identical full-race result, and property tests pass.
 
 ## Stage 3: playable pit wall
 - [ ] 3.1 Worker message protocol
@@ -44,14 +44,24 @@ Done when: changing one pit call leaves unrelated random events unchanged.
 ## Stage 5: predictions and calibration
 - [ ] 5.1 Monte Carlo in a worker, with progress and cancel
 - [ ] 5.2 Finishing order chart
-- [ ] 5.3 Tyre curves from FastF1 data, limits documented
-- [ ] 5.4 Benchmark runs per second
+- [ ] 5.3 Add 3 or 4 contrasting tracks
+- [ ] 5.4 Tyre curves from FastF1 data, limits documented
+- [ ] 5.5 Benchmark runs per second
 
 Done when: the screen stays responsive and the measured speed is in the README.
 
-## Stage 6: polish and release
-- [ ] 6.1 Visual design, animation, mobile layout
-- [ ] 6.2 Accessibility and end-to-end tests
-- [ ] 6.3 README, architecture notes, demo video
+## Stage 6: accounts, saves, leaderboard
+- [ ] 6.1 Worker API and D1 schema
+- [ ] 6.2 OAuth sign-in and sessions
+- [ ] 6.3 Cloud saves with ownership checks
+- [ ] 6.4 Server replay verification, CPU time measured
+- [ ] 6.5 Leaderboards, rate limits, account deletion
+
+Done when: a saved race loads on another device and a faked score is rejected.
+
+## Stage 7: polish and release
+- [ ] 7.1 Visual design, animation, mobile layout
+- [ ] 7.2 Accessibility and end-to-end tests
+- [ ] 7.3 README, architecture notes, demo video
 
 Done when: a stranger can play a race from the live link without instructions.

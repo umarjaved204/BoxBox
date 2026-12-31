@@ -34,3 +34,30 @@ One car keeps the decisions focused. The track is stored as JSON, so more can be
 
 ## 11. Predictions get their own worker
 Long runs cannot block the live race, and cancelling is simply terminating the worker.
+
+## 12. A backend for accounts, saves and leaderboards (replaces 2)
+Saves should work across devices and scores should be verified, which needs a server. It arrives in Stage 6, and guests can still play without it. The cost is handling sign-in, personal data and free plan limits.
+
+## 13. Cloudflare hosts the site and the backend
+The site, API and database share one free platform, and the Worker can run the TypeScript engine directly. This replaces the earlier GitHub Pages plan before anything was deployed there.
+
+## 14. Several tracks, each with its own lap count (replaces the single track in 10)
+Different distances, wear and pit loss make different strategies work. Development starts with one 50-lap track, and more arrive in Stage 5.
+
+## 15. The server verifies scores by replay
+A score sent by the browser can be faked. Replaying the decision log with the same engine cannot be fooled by a false time. The cost is that a replay must fit in the Worker's CPU limit.
+
+## 16. Open: players can practise a leaderboard seed
+Settle this before leaderboards in 6.5. Fixed seeds make results comparable, but the seed is public and the engine runs in the browser. Players can rewind, or run a search, until they find the best plan. Replay proves a result is possible, not that it was a first attempt.
+
+Proposal: accept this and label the boards "best strategy found". Ban manual safety cars in ranked races, because the player could call one whenever it helped. The alternative is to keep the seed on the server and reveal the race lap by lap, which costs many more requests and stops ranked races from running in the browser alone.
+
+## 17. Open: which maths functions the engine may use
+Settle this before the lap time model in 2.2. JavaScript lets engines approximate many `Math` functions, including `Math.exp`, `Math.log` and `Math.pow`, and `**` has the same problem. A tiny difference could flip an overtake, so the server's replay could give a different result from the one the player saw.
+
+Proposal: use only `+ - * /`, comparisons, `Math.min`, `Math.max` and the integer operations in the random hash, write squares as `x * x`, and enforce it with lint. The current formulas need nothing else.
+
+## 18. Open: a replay may not fit the free CPU limit
+Measure this in 2.5, on Cloudflare in 6.4, and settle it before leaderboards in 6.5. A free Worker request gets 10 ms of CPU time. A rough stand-in for a 70-lap replay took 6.6 ms on its first run on a laptop, and the real engine does more work.
+
+Proposal: speed up the engine first. If that is not enough, split a replay over several requests and save the race state between them. The paid plan has a higher limit but breaks the $0 budget.

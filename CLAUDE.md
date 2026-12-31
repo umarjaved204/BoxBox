@@ -1,22 +1,29 @@
 # BoxBox
 
-Unofficial, browser-only race strategy sandbox. Run a 50-lap race, make pit calls, rewind, compare.
-Portfolio project. Budget: $0. No backend, accounts, multiplayer, live race data or 3D.
+Unofficial race strategy sandbox. Pick a track, make pit calls, rewind, compare.
+Portfolio project. Budget: $0. No multiplayer, live race data or 3D.
+The race runs in the browser and guests can play. Accounts, cloud saves and leaderboards are Stage 6.
 
 ## Stack
 TypeScript (strict), React, Vite, Tailwind, Canvas, Web Worker, Vitest, fast-check, Playwright,
-GitHub Actions, GitHub Pages. Python + FastF1 offline only, for tyre calibration.
+GitHub Actions, Cloudflare Workers + D1, OAuth sign-in. Python + FastF1 offline only, for tyre calibration.
 
 ## Engine rules
 - `src/engine` is pure TypeScript: no DOM, `Math.random` or `Date`.
 - `step(state, decisions)` returns a new state, one lap later. Never mutate the input.
 - Config + seed + decision log must reproduce a race exactly.
 - Every random number is keyed by seed, lap, car and purpose.
+- The engine runs unchanged in the browser and in a Cloudflare Worker.
+- Lap count comes from the track file. Never assume a fixed number.
 - State never stores a future random outcome.
 - Predictions never use the live race's seed.
 
+## Server rules
+- Never trust a score or race config from the browser. Replay the decision log and calculate the score.
+- Never commit secrets or store passwords.
+
 ## Content
-- Fictional teams, drivers and track. No official logos. Label the app unofficial.
+- Fictional teams, drivers and tracks. No official logos. Label the app unofficial.
 
 ## Workflow
 - One milestone at a time, one branch and pull request each. Plan first and wait for approval.
