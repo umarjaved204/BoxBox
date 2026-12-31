@@ -1,0 +1,57 @@
+# Progress
+
+**Now:** Stage 0 drafted, waiting for review.
+**Next:** 1.1
+
+## Stage 0: design
+- [ ] 0.1 Race rules and lap time model (drafted)
+- [ ] 0.2 Architecture, engine types, decision log format (drafted)
+
+Done when: you can explain how rewind and fair comparison work.
+
+## Stage 1: foundation
+- [ ] 1.1 Vite, React, TypeScript, Tailwind scaffold
+- [ ] 1.2 Lint, tests, CI
+- [ ] 1.3 Empty app deployed
+
+Done when: a push runs all checks and the live URL loads.
+
+## Stage 2: race engine, no UI
+- [ ] 2.1 Seeded random numbers and types
+- [ ] 2.2 Lap time, fuel, tyre wear
+- [ ] 2.3 Pit stops, running order, gaps
+- [ ] 2.4 Traffic and overtaking
+- [ ] 2.5 Replay from the decision log
+- [ ] 2.6 Rival pit strategy (added to the original plan)
+
+Done when: the same seed and decisions give an identical 50-lap result, and property tests pass.
+
+## Stage 3: playable pit wall
+- [ ] 3.1 Worker message protocol
+- [ ] 3.2 Timing tower and race controls
+- [ ] 3.3 Pit call and tyre choice
+- [ ] 3.4 Gap chart
+
+Done when: you can finish a race in the browser, and an undercut can succeed or fail.
+
+## Stage 4: safety cars and rewind
+- [ ] 4.1 Random and manual safety car, retirements, rival reaction to the safety car
+- [ ] 4.2 Rewind to any lap
+- [ ] 4.3 Compare two strategies side by side
+
+Done when: changing one pit call leaves unrelated random events unchanged.
+
+## Stage 5: predictions and calibration
+- [ ] 5.1 Monte Carlo in a worker, with progress and cancel
+- [ ] 5.2 Finishing order chart
+- [ ] 5.3 Tyre curves from FastF1 data, limits documented
+- [ ] 5.4 Benchmark runs per second
+
+Done when: the screen stays responsive and the measured speed is in the README.
+
+## Stage 6: polish and release
+- [ ] 6.1 Visual design, animation, mobile layout
+- [ ] 6.2 Accessibility and end-to-end tests
+- [ ] 6.3 README, architecture notes, demo video
+
+Done when: a stranger can play a race from the live link without instructions.

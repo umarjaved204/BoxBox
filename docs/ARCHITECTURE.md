@@ -1,0 +1,212 @@
+# Architecture
+
+BoxBox simulates a race one lap at a time in a pure engine. The UI sends a decision to a Web Worker, the worker runs the engine, and the UI draws the state that comes back.
+
+```
+UI decision -> Worker -> Pure engine -> New race state -> UI
+```
+
+Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre values with ones fitted from real data.
+
+## Race rules
+
+- 50 laps, dry, on one fictional track. 20 cars in 10 fictional teams. The player controls one car.
+- The grid order is fixed in the config. Each car starts 0.2 s* behind the one ahead.
+- Compounds are soft, medium and hard. Each car must use at least two. A finisher that does not gets 30 s added to its time.
+- **Pit calls:** a call for lap L means the car stops at the end of lap L and starts lap L+1 on new tyres. Calls on the final lap are invalid.
+- **Pit cost:** 22 s* normally, 12 s* when lap L is run under the safety car.
+- **Retirements:** each car has a 0.08%* chance per lap, about 0.8 retirements per race. A car that retires on lap L does not complete it, and any pit call it had is void.
+- **Safety car triggers:** a retirement (50%* chance), a random incident (0.5%* per lap) or a manual call by the player. Any trigger on lap L brings the safety car out from lap L+1, so the player always sees it before the first call it affects. Triggers are ignored while it is already out.
+- **Safety car end:** it stays for at least 3 laps*, then has a 50%* chance of leaving at the end of each lap.
+
+### Simplifications
+
+- Every running car completes all 50 laps. There are no lapped cars or blue flags.
+- Pit stops have no random delay, and teammates never queue in the pits.
+- There are no tyre warm-up, weather, DRS, damage or team orders.
+
+## Lap time model
+
+```
+lap time = base pace + driver + compound + tyre wear + fuel + noise   (then traffic)
+```
+
+| Term | Value |
+|---|---|
+| Base pace | 90 s* |
+| Driver | 0 to 1.2 s* per car, from config |
+| Compound and wear | table below |
+| Fuel | 0.032 s* x laps remaining after this one |
+| Noise | `(u1 + u2 - 1) x 0.4` s*, from two keyed draws |
+
+Wear is `linear x age + 0.02 x max(0, age - cliff)^2`, where age is the wear already on the tyre at the start of the lap.
+
+| Compound | Offset (s) | Linear (s per lap) | Cliff (laps) |
+|---|---|---|---|
+| Soft* | 0 | 0.090 | 14 |
+| Medium* | 0.5 | 0.055 | 23 |
+| Hard* | 0.8 | 0.035 | 34 |
+
+A check of tyre time plus green-flag pit cost, with no traffic or noise, puts the best soft/hard, soft/medium and medium/hard one-stops within 2.3 s of each other. The best two-stop is about 4 s slower than the best one-stop. No plan is obviously right, so traffic and safety cars can decide it.
+
+**Undercut:** new tyres are faster than worn ones, so stopping a lap earlier gains time.
+**Overcut:** staying out wins when the rival rejoins in traffic, when its new hards are slower than your healthy tyres, or when a safety car makes your later stop cheaper.
+
+### Traffic and overtaking
+
+Cars are processed in running order, front to back, using their lap time before traffic.
+
+1. A car whose new total time would be at least 0.4 s* behind the car ahead is unaffected.
+2. A car that would finish the lap behind but closer than that is held 0.4 s behind.
+3. A car that would finish the lap ahead attempts a pass, with chance `clamp(0.5 x (pace advantage - 0.3), 0, 0.9)`*. Pace advantage is the difference between the two lap times before traffic.
+4. If the pass works, the car is checked against the next car ahead using the same random draw. If it fails, the car is held 0.4 s behind.
+
+Pit loss is added after traffic, then cars are sorted by total time. Ties go to the car that was ahead at the start of the lap.
+
+### Safety car laps
+
+The leader laps at 130 s*. Every other car's gap to the car ahead shrinks to `max(0.4, gap x 0.3)`* and nobody passes on track. Pit loss is then added as usual, so cars can still change places through stops. A safety car lap adds 0.5* to tyre age instead of 1.
+
+## Rival strategy
+
+Rivals follow fixed rules inside the engine. They see only the state at the start of the lap, so they cannot react to a player call made on the same lap. A rival stops at the end of the lap when the first matching rule applies:
+
+1. It is the second-to-last lap and the car has used only one compound.
+2. It is one of the last 5 laps: no stop.
+3. Tyre wear costs at least the driver's wear limit (about 1.2 s*, varied per driver so stops spread out).
+4. The safety car is out and tyre age is at least 10*.
+5. A car stopped on the previous lap, is now within 2.5 s* of the pit loss behind this car, and this car's tyre age is at least 10*. This covers an undercut.
+
+It takes the compound with the lowest predicted tyre time over the remaining laps. If only one compound has been used, it must pick a different one.
+
+## Engine types
+
+```ts
+type CarId = number
+type Compound = 'soft' | 'medium' | 'hard'
+
+interface RaceConfig {
+  seed: number
+  laps: number
+  playerCar: CarId
+  track: Track                          // base pace, pit loss, safety car and traffic values
+  tyres: Record<Compound, TyreParams>   // offset, linear, cliff
+  drivers: Driver[]                     // in grid order: id, name, team, pace, wearLimit, startCompound
+}
+
+interface CarState {
+  id: CarId
+  totalTime: number                     // seconds since the start; lower is ahead
+  lastLapTime: number
+  compound: Compound
+  tyreAge: number
+  usedCompounds: Compound[]
+  pitLaps: number[]
+  retiredOnLap: number | null
+}
+
+interface RaceState {
+  config: RaceConfig
+  lap: number                           // laps completed; 0 is the grid
+  cars: CarState[]                      // running order, retired cars last
+  safetyCar: { lapsRun: number } | null // what applies to the next lap
+}
+
+type Decision =
+  | { lap: number; type: 'pit'; compound: Compound }
+  | { lap: number; type: 'safetyCar' }
+```
+
+Positions and gaps are calculated from `totalTime`, not stored.
+
+### Order of work in `step`
+
+For lap L = `state.lap + 1`:
+
+1. Validate the player's decisions and work out rival stops from the current state.
+2. Roll retirements.
+3. Calculate lap times, then apply traffic or safety car bunching.
+4. Apply pit stops and tyre ageing, then sort the cars.
+5. Set the safety car status for lap L+1.
+6. On the final lap, apply compound penalties and sort again.
+
+`step` throws on an invalid decision: the wrong lap, two of the same type on one lap, a pit call on the final lap or for a retired car, or any call after the finish.
+
+## Random numbers
+
+`random(seed, lap, car, purpose)` hashes its inputs to a number from 0 up to 1. There is no running generator, so no draw depends on how many came before it.
+
+| Purpose | Per |
+|---|---|
+| `noiseA`, `noiseB` | car |
+| `overtake` | attacking car |
+| `retire` | car |
+| `retireSafetyCar` | retired car |
+| `incident` | lap |
+| `safetyCarEnd` | lap |
+
+Draws that belong to the lap use car `-1`. The hash uses 32-bit integer maths, and the model avoids functions such as `Math.log` and `Math.sin`, whose last digits can differ between browsers.
+
+## Decision log, replay and rewind
+
+The log is a list of player decisions sorted by lap. Rival stops are not logged, because the engine recalculates them.
+
+- **Replay:** `replay(config, log, toLap)` starts from the grid and calls `step` once per lap.
+- **Rewind to lap N:** drop log entries after lap N, then replay to N.
+- **Compare:** replay two logs with the same config.
+
+A rewind recalculates from the grid instead of loading snapshots.
+
+### What makes a comparison fair
+
+Both races get the same draws: the same noise for every car on every lap, the same retirements and the same random incidents. The consequences can differ. A rival may cover a new pit call, or a pass may be attempted at a different moment. Changing a pit call therefore never moves a retirement or a random incident. Adding a manual safety car can absorb a random trigger that falls while it is out.
+
+## Predictions
+
+Monte Carlo estimates finishing positions by running many copies of the race from the current state.
+
+- Each run copies the current state and replaces `config.seed` with a hash of the race seed, current lap and run number. The past stays as it happened and the future differs in every run.
+- State holds nothing about the future. For example, `safetyCar` stores laps already run, not when it will end.
+- The player's car follows the planned stops being tested. Without a plan, it follows the rival rules.
+
+## Worker messages
+
+There are two workers. The race worker owns the config and log of the live race. The prediction worker handles only Monte Carlo runs, and cancelling means terminating it and starting a new one.
+
+```ts
+type ToRaceWorker =
+  | { id: number; type: 'start'; config: RaceConfig }
+  | { id: number; type: 'advance'; decisions: Decision[] }
+  | { id: number; type: 'rewind'; toLap: number }
+  | { id: number; type: 'compare'; logs: [Decision[], Decision[]] }
+
+type FromRaceWorker =
+  | { id: number; type: 'race'; history: RaceState[]; log: Decision[] }  // reply to start and rewind
+  | { id: number; type: 'lap'; state: RaceState; log: Decision[] }       // reply to advance
+  | { id: number; type: 'comparison'; histories: [RaceState[], RaceState[]] }
+  | { id: number; type: 'error'; message: string }
+
+type ToPredictionWorker =
+  { id: number; type: 'predict'; state: RaceState; plan: Decision[]; runs: number }
+
+type FromPredictionWorker =
+  | { id: number; type: 'progress'; done: number }
+  | { id: number; type: 'result'; positionCounts: Record<CarId, number[]> }
+  | { id: number; type: 'error'; message: string }
+```
+
+Each reply carries the `id` of its request, so the UI can ignore results that are out of date.
+
+## Folders
+
+```
+src/engine/          types, rng, tyres, laptime, pit, traffic, rivals, safetycar, step, replay
+src/worker/          messages, race worker, prediction worker
+src/ui/              components, charts, state
+src/data/            track, driver and tyre JSON
+scripts/calibrate/   offline FastF1 tyre fitting
+tests/               unit, property, e2e
+.github/workflows/   lint, typecheck, test, build, deploy
+```
+
+A lint rule bans the DOM, `Math.random` and `Date` in `src/engine`.
