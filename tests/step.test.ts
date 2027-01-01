@@ -122,3 +122,20 @@ test('no lap can run after the finish', () => {
   expect(() => step(race, [])).toThrow('has finished')
   expect(() => step(race, [call])).toThrow('has finished')
 })
+
+test('using one compound costs 30 s at the finish and can lose places', () => {
+  const race = createRace(config)
+  const nearlyDone: RaceState = {
+    ...race,
+    lap: track.laps - 1,
+    cars: race.cars.map((car) => (car.id === 1 ? car : { ...car, usedCompounds: ['soft', 'hard'] })),
+  }
+  const before = findCar(nearlyDone, 1)
+  const after = step(nearlyDone, [])
+  const penalised = findCar(after, 1)
+  expect(penalised.totalTime).toBeCloseTo(before.totalTime + penalised.lastLapTime + 30, 10)
+  expect(after.cars.at(-1)?.id).toBe(1)
+
+  const other = findCar(after, 2)
+  expect(other.totalTime).toBeCloseTo(findCar(nearlyDone, 2).totalTime + other.lastLapTime, 10)
+})
