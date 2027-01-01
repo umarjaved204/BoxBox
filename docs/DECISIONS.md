@@ -134,7 +134,23 @@ At 10 or 12 laps, covering pulled medium and hard starters in soon after the sof
 
 The trade-offs are about 39 passes per race, and an easier undercut against rivals on tyres 10 to 13 laps old. Most passes come from cars that have stopped catching cars that have not. The driver list stays as it is, although its four hard starters are the main reason for the high count: with them on mediums, and covering from 10 laps, it was 15.
 
-Review this after playtesting in Stage 3.
+**Kept after the 3.4 playtest.** Two more measurements were made with the player driving car 11.
+
+Undercut attempts over 500 seeds, as defined in decision 29:
+
+| Minimum tyre age | 10 | 12 | **14** | 16 |
+|---|---|---|---|---|
+| Attempts that work | 17% | 22% | 40% | 57% |
+| Attempts on laps 8 to 13 that work | 12% | 23% | 90% | 98% |
+
+Early attempts work so often at 14 because rivals on younger tyres may not answer. But most of those places are lost again. This is how often the player finishes ahead of Haddix, the car ahead on the grid, over 200 seeds with one stop for hards:
+
+| Player boxes on lap | 8 | 10 | 12 | 13 | 14 | 16 | 20 |
+|---|---|---|---|---|---|---|---|
+| Cover from 12 laps | 6% | 21% | 6% | 7% | 8% | 13% | 4% |
+| Cover from 14 laps | 6% | 20% | 43% | 48% | 8% | 13% | 4% |
+
+At 14, the best moment is just before the rival may answer, and going too early costs places later. At 12 that choice disappears.
 
 ## 29. The player drives car 11, Anton Brisk
 Measured over 60 seeds for each car on the first track. An attempt is a first stop on laps 8 to 30, within 2.5 s of a car ahead that has not stopped and then stops within 5 laps. It works if the player is ahead one lap after the rival's stop.
@@ -158,8 +174,8 @@ Barlow Condensed is for headings, Inter for text and IBM Plex Mono for timing nu
 ## 34. The seed is random unless the address sets one
 A fixed seed would give every visitor the same race. `?seed=` makes any race repeatable and easy to share without accounts or storage.
 
-## 35. Play runs at 2, 1 or 0.5 seconds per lap
-These are 1x, 2x and 4x. A 50-lap race takes about 100, 50 or 25 seconds. 3.3 kept them, because the player can pause to think. Review them with the 3.4 playtest.
+## 35. Play runs at 4, 2 or 1 seconds per lap
+These are 1x, 2x and 4x. A 50-lap race takes about 200, 100 or 50 seconds. The first speeds were twice as fast, and were slowed down after the 3.4 playtest.
 
 ## 36. Keys can make a pit call
 S, M, H or 1, 2, 3 set the call for the next lap, and Esc returns to staying out. This replaces the earlier rule that keys never box. The risk was an accidental stop, so a key only arms the call: the bar turns red and names the lap and tyre, and the call can be cancelled until that lap starts.
