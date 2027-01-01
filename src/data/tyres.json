@@ -1,0 +1,5 @@
+{
+  "soft": { "offset": 0, "linear": 0.09, "cliff": 14 },
+  "medium": { "offset": 0.5, "linear": 0.055, "cliff": 23 },
+  "hard": { "offset": 0.8, "linear": 0.035, "cliff": 34 }
+}
