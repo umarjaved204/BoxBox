@@ -26,6 +26,8 @@ export function createRace(config: RaceConfig): RaceState {
 /** Throws if a pit call could never be allowed in this race. */
 export function checkPitCall(config: RaceConfig, call: Decision): void {
   const { track, tyres, drivers, playerCar } = config
+  const type: string = call.type // A log from the browser can hold any string.
+  if (type !== 'pit') throw new Error(`Unknown decision type: ${type}`)
   if (!Number.isInteger(call.lap) || call.lap < 1 || call.lap > track.laps) {
     throw new Error(`Pit call is for lap ${call.lap}, which is not in this race`)
   }
