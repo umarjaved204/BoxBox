@@ -1,3 +1,4 @@
+import { lapTime } from './laptime'
 import type { RaceConfig, RaceState } from './types'
 
 /** Seconds between cars on the grid. */
@@ -17,4 +18,21 @@ export function createRace(config: RaceConfig): RaceState {
       pitLaps: [],
     })),
   }
+}
+
+/** Runs one lap and returns the new state. */
+export function step(state: RaceState): RaceState {
+  const { config } = state
+  const lap = state.lap + 1
+
+  const cars = state.cars.map((car) => {
+    const driver = config.drivers.find((driver) => driver.id === car.id)
+    if (!driver) throw new Error(`Car ${car.id} has no driver`)
+    const time = lapTime(config, driver, car, lap)
+    return { ...car, totalTime: car.totalTime + time, lastLapTime: time, tyreAge: car.tyreAge + 1 }
+  })
+
+  // The sort is stable, so a tie goes to the car that was ahead.
+  cars.sort((a, b) => a.totalTime - b.totalTime)
+  return { config, lap, cars }
 }
