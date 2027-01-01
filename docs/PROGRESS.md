@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 3.2a done.
-**Next:** 3.2b
+**Now:** 3.2b done.
+**Next:** 3.3
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -31,7 +31,7 @@ Done when: the same seed and decisions give an identical full-race result, and p
 ## Stage 3: playable pit wall
 - [x] 3.1 Worker message protocol
 - [x] 3.2a Theme, header, timing tower, Next lap, `?seed=`, finish message and worker errors
-- [ ] 3.2b Play and Pause, speeds, New race, Space key and phone layout
+- [x] 3.2b Play and Pause, speeds, New race, Space key and phone layout
 - [ ] 3.3 Pit call and tyre choice
 - [ ] 3.4 Gap chart, and review decision 28 after playtesting
 - [ ] 3.5 Landing page and How it works
@@ -69,6 +69,6 @@ Done when: a saved race loads on another device and a faked score is rejected.
 ## Stage 7: polish and release
 - [ ] 7.1 Final visual polish and animation
 - [ ] 7.2 Accessibility and end-to-end tests
-- [ ] 7.3 README, architecture notes, demo video
+- [ ] 7.3 Final README with screenshots, architecture notes, demo video
 
 Done when: a stranger can play a race from the live link without instructions.

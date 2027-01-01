@@ -34,7 +34,7 @@ export function advanceRace(
   const { raceId } = race
   const requestId = race.lastRequestId + 1
   return {
-    race: { ...race, lastRequestId: requestId, waiting: true },
+    race: { ...race, lastRequestId: requestId, waiting: true, error: undefined },
     message: { raceId, requestId, type: 'advance', decisions },
   }
 }
@@ -46,4 +46,16 @@ export function receiveReply(race: RaceView, reply: FromRaceWorker): RaceView {
   if (reply.type === 'error') return { ...race, waiting: false, error: reply.message }
   const { lap, cars } = reply
   return { ...race, waiting: false, error: undefined, history: [...race.history, { lap, cars }] }
+}
+
+/** After a crash no reply will come, so the race stays waiting and only a new race can follow. */
+export function crashRace(race: RaceView): RaceView {
+  return { ...race, waiting: true, error: 'The race engine stopped working. Start a new race or reload the page.' }
+}
+
+/** True while there are laps left and the worker can run them. */
+export function canRun(race: RaceView, laps: number): boolean {
+  const lap = race.history.at(-1)?.lap
+  const crashed = race.waiting && race.error !== undefined
+  return lap !== undefined && lap < laps && !crashed
 }

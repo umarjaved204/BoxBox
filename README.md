@@ -1,0 +1,59 @@
+# BoxBox
+
+An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race. The goal is a game where you choose when to pit and which tyres to fit, then rewind and compare strategies.
+
+**Work in progress.** You can watch a full race today. Pit calls are the next milestone.
+
+## What works now
+
+- A 50-lap race on a fictional track, with tyre wear, fuel, traffic, overtaking and rivals that choose their own pit stops
+- A live timing tower with gaps, tyres, stops and penalties
+- Play, pause, step one lap at a time, or run at 1x, 2x or 4x speed
+- Repeatable races: add `?seed=42` to the address to run the same race again
+- A layout for phones and desktops
+
+## Planned
+
+1. Pit calls and a gap chart
+2. Safety cars, rewind, strategy comparison and weather
+3. Finishing predictions, more tracks and tyre curves based on real data
+4. Accounts, cloud saves and leaderboards
+
+[docs/PROGRESS.md](docs/PROGRESS.md) has the full list.
+
+## How it works
+
+```
+UI decision -> Web Worker -> engine -> new race state -> UI
+```
+
+The engine is pure TypeScript and simulates one lap at a time. Every random number depends only on the seed, lap, car and purpose. The same settings, seed and pit calls therefore always give the same race, and changing one pit call does not change the luck in the rest of it.
+
+Rewind and comparison will rely on this. So will the leaderboard, where the server will replay a race to check its score.
+
+- [Architecture](docs/ARCHITECTURE.md): race rules, lap time model and worker messages
+- [Decisions](docs/DECISIONS.md): why things are the way they are
+
+## Run it locally
+
+You need Node.js 24.
+
+```
+npm ci
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `npm run lint` | Checks the code, including the rules that keep the engine repeatable |
+| `npm run typecheck` | Checks the types |
+| `npm test` | Runs the unit and property tests |
+| `npm run build` | Builds the site into `dist` |
+
+Built with React, Vite, Tailwind CSS, Vitest and fast-check, and deployed to Cloudflare Workers.
+
+## Credits
+
+All teams, drivers and tracks are fictional. BoxBox is not connected to any racing series, team or governing body.
+
+The fonts are Barlow Condensed, Inter and IBM Plex Mono, under the SIL Open Font License. Their licences are in [public/fonts](public/fonts).

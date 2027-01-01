@@ -4,15 +4,36 @@ import track from '../data/tracks/alder-park.json'
 import tyres from '../data/tyres.json'
 import type { RaceConfig } from '../engine/types'
 import { PitWall } from './PitWall'
-import { chooseSeed } from './seed'
+import { chooseSeed, randomSeed } from './seed'
 import { useRace } from './useRace'
+
+/** Car 11 starts mid-grid and has the most useful undercut chances (decision 29). */
+const raceConfig = (seed: number): RaceConfig => ({ seed, playerCar: 11, track, tyres, drivers })
 
 /** `search` is the query part of the page address, such as `?seed=42`. */
 export function App({ search }: { search: string }) {
-  const [{ seed, problem }] = useState(() => chooseSeed(search))
-  // Car 11 starts mid-grid and has the most useful undercut chances (decision 29).
-  const [config] = useState<RaceConfig>(() => ({ seed, playerCar: 11, track, tyres, drivers }))
-  const { race, advance } = useRace(config)
+  const [first] = useState(() => chooseSeed(search))
+  const [seedProblem, setSeedProblem] = useState(first.problem)
+  const { view, runner } = useRace(raceConfig(first.seed))
 
-  return <PitWall config={config} race={race} seedProblem={problem} onNextLap={() => advance([])} />
+  function newRace(seed?: number) {
+    // Only a chosen seed goes in the address, so reloading after a random race gives another one.
+    const url = new URL(window.location.href)
+    if (seed === undefined) url.searchParams.delete('seed')
+    else url.searchParams.set('seed', String(seed))
+    window.history.replaceState(null, '', url)
+    setSeedProblem(undefined)
+    runner.start(raceConfig(seed ?? randomSeed()))
+  }
+
+  return (
+    <PitWall
+      view={view}
+      seedProblem={seedProblem}
+      onNextLap={() => runner.advance([])}
+      onPlaying={runner.setPlaying}
+      onSpeed={runner.setSpeed}
+      onNewRace={newRace}
+    />
+  )
 }
