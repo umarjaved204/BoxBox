@@ -30,7 +30,8 @@ export function checkPitCall(config: RaceConfig, call: Decision): void {
     throw new Error(`Pit call is for lap ${call.lap}, which is not in this race`)
   }
   if (call.lap === track.laps) throw new Error('Cannot pit on the final lap')
-  if (!Object.hasOwn(tyres, call.compound)) throw new Error(`Unknown compound: ${call.compound}`)
+  // An exact match, because a list such as ['soft'] would pass a property lookup.
+  if (!Object.keys(tyres).includes(call.compound)) throw new Error(`Unknown compound: ${call.compound}`)
   if (!drivers.some((driver) => driver.id === playerCar)) {
     throw new Error(`Car ${playerCar} is not in the race`)
   }

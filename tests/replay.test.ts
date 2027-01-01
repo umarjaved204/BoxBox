@@ -127,3 +127,9 @@ test.each([
     expect(rivals.map((car) => car.pitLaps)).toEqual(new Array(19).fill([4]))
   }
 })
+
+test('a compound sent as a list cannot pass as a second compound', () => {
+  // This used to count as a new compound after a soft start, and avoided the 30 s penalty.
+  const cheat = deepFreeze([{ lap: 25, type: 'pit', compound: ['soft'] as unknown as 'soft' } as const])
+  expect(() => replay(config, cheat, 50)).toThrow('Unknown compound')
+})

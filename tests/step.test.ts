@@ -105,7 +105,7 @@ test('a pit call on the final lap is rejected', () => {
   expect(() => step(race, [call])).toThrow('final lap')
 })
 
-test.each(['ultra', 'constructor'])('a pit call for the unknown compound "%s" is rejected', (name) => {
+test.each(['ultra', 'Soft', '', 'constructor', 'toString', '__proto__'])('a pit call for the unknown compound "%s" is rejected', (name) => {
   const race = createRace(config)
   const compound = name as 'soft' // A log from the browser can hold any string.
   expect(() => step(race, [{ lap: 1, type: 'pit', compound }])).toThrow('Unknown compound')
