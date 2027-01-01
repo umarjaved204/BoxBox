@@ -148,7 +148,9 @@ Positions and gaps are calculated from `totalTime`, not stored.
 5. Set the safety car status for lap L+1.
 6. On the final lap, apply compound penalties and sort again.
 
-`step` throws on an invalid decision: the wrong lap, two of the same type on one lap, an unknown compound, a pit call on the final lap, for a retired car or when `playerCar` is not in the race. It also throws if the race has finished.
+`step` throws on an invalid decision: an unknown type, the wrong lap, two of the same type on one lap, an unknown compound, a pit call on the final lap, for a retired car or when `playerCar` is not in the race. It also throws if the race has finished.
+
+`createRace` throws unless the race has a whole number of laps, at least 2, the seed is a signed 32-bit integer, and every driver id is different. `replay` uses the same checks.
 
 ## Random numbers
 
@@ -218,6 +220,8 @@ Nothing here is built yet. Exact values and formulas are settled in the 4.4 plan
 
 ## Worker messages
 
+Every race state points to the config it was created with, so never change a config once a race uses it. Messages to a worker are copied, which keeps the live race separate from the UI.
+
 There are two workers. The race worker owns the config and log of the live race. The prediction worker handles only Monte Carlo runs, and cancelling means terminating it and starting a new one.
 
 ```ts
@@ -257,7 +261,7 @@ One Cloudflare Worker serves the site and the API, with a D1 database. Guests ca
 
 ### Limits
 
-- A free Worker request gets 10 ms of CPU time, and one replay has to fit. On a laptop, a 70-lap replay took about 12 to 17 ms on its first run in a new process and 1.2 ms once warm, so the first run may not fit (decision 18). Milestone 6.4 measures it on Cloudflare.
+- A free Worker request gets 10 ms of CPU time, and one replay has to fit. On a laptop, a 70-lap replay took about 12 to 17 ms on its first run in a new process and 1.2 ms once warm, so the first run may not fit (decision 18). A spike in 2.8 measures it on Cloudflare, and 6.4 measures the real API.
 - Free daily limits are 100,000 Worker requests, 5 million D1 rows read and 100,000 rows written. Static files do not count.
 - The challenge seed is public and the engine runs in the browser, so players can rewind or search for the best plan. The leaderboard proves a result is possible, not that it was a first attempt.
 
@@ -279,4 +283,4 @@ tests/               unit, property, e2e
 .github/workflows/   lint, typecheck, test, build, deploy
 ```
 
-Lint rules in `src/engine` ban the DOM, `Date`, `**` and every `Math` function except `min`, `max` and `imul`.
+Lint rules in `src/engine` ban browser and Node APIs, `Date`, `Intl`, locale methods, `**` and every `Math` function except `min`, `max` and `imul`. `Math` cannot be copied to another name. `tests/lint.test.ts` checks the rules.

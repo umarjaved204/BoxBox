@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 2.6 done. Stage 2 is complete.
-**Next:** 3.1
+**Now:** 2.7 done.
+**Next:** 2.8, then 3.1
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -23,6 +23,8 @@ Done when: a push runs all checks and the live URL loads.
 - [x] 2.4 Traffic and overtaking
 - [x] 2.5 Rival pit strategy (added to the original plan)
 - [x] 2.6 Replay from the decision log, timed against the Worker's 10 ms CPU limit
+- [x] 2.7 Input checks and lint rules from the Stage 2 review
+- [ ] 2.8 Spike: time a full replay on a temporary Cloudflare Worker, cold and warm (code stays out of `main`)
 
 Done when: the same seed and decisions give an identical full-race result, and property tests pass.
 
