@@ -36,6 +36,17 @@
   --color-soft: #ff5a52;
   --color-medium: #f5c518;
   --color-hard: #f2f4f7;
+
+  --animate-push-in: push-in 14s ease-out forwards;
+
+  @keyframes push-in {
+    from {
+      scale: 1.03;
+    }
+    to {
+      scale: 1.07;
+    }
+  }
 }
 
 @layer base {
