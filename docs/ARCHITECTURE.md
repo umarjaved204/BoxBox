@@ -261,7 +261,7 @@ One Cloudflare Worker serves the site and the API, with a D1 database. Guests ca
 
 ### Limits
 
-- A free Worker request gets 10 ms of CPU time, and one replay has to fit. On a laptop, a 70-lap replay took about 12 to 17 ms on its first run in a new process and 1.2 ms once warm, so the first run may not fit (decision 18). A spike in 2.8 measures it on Cloudflare, and 6.4 measures the real API.
+- A free Worker request gets 10 ms of CPU time, and one replay has to fit. It does not fit reliably: on Cloudflare, a 70-lap replay had a 95th percentile of 13 ms cold and 7 ms warm. The leading option is to split a replay over several requests (decision 18). 6.4 measures the real API.
 - Free daily limits are 100,000 Worker requests, 5 million D1 rows read and 100,000 rows written. Static files do not count.
 - The challenge seed is public and the engine runs in the browser, so players can rewind or search for the best plan. The leaderboard proves a result is possible, not that it was a first attempt.
 
