@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { drivers } from '../src/data/drivers'
 import track from '../src/data/tracks/alder-park.json'
 import tyres from '../src/data/tyres.json'
-import type { RaceConfig } from '../src/engine/types'
+import { replay } from '../src/engine/replay'
+import type { Compound, RaceConfig } from '../src/engine/types'
 import { createRunner, type RaceWorker } from '../src/ui/raceRunner'
 import type { FromRaceWorker, ToRaceWorker } from '../src/worker/messages'
 import { handleMessage, type LiveRace } from '../src/worker/race'
@@ -160,4 +161,100 @@ test('a crash stops playing, and a new race recovers', () => {
   worker(1).reply()
   expect(runner.view().race.error).toBeUndefined()
   expect(lap()).toBe(0)
+})
+
+/** The decisions sent to the worker, one list per lap asked for. */
+const decisions = (worker: ReturnType<typeof fakeWorker>) =>
+  worker.postMessage.mock.calls.flatMap(([message]) => (message.type === 'advance' ? [message.decisions] : []))
+const pit = (lap: number, compound: Compound) => ({ lap, type: 'pit' as const, compound })
+
+test('a call is sent once, with the next lap, and gives the same race as a replay', () => {
+  const { runner, worker } = onGrid()
+  for (let lap = 1; lap <= 50; lap++) {
+    if (lap === 16) runner.setCall('hard')
+    runner.advance()
+    worker(0).reply()
+    expect(runner.view().call).toBeUndefined()
+  }
+  expect(decisions(worker(0)).flat()).toEqual([pit(16, 'hard')])
+  expect(decisions(worker(0))[15]).toEqual([pit(16, 'hard')])
+  expect(runner.view().race.history.at(-1)?.cars).toEqual(replay(config, [pit(16, 'hard')], 50).cars)
+})
+
+test('the play timer sends the call too', () => {
+  const { runner, worker } = onGrid()
+  runner.setPlaying(true)
+  runner.setCall('soft')
+  vi.advanceTimersByTime(2000)
+  expect(decisions(worker(0))).toEqual([[pit(1, 'soft')]])
+})
+
+test('a call can be changed or cancelled before its lap starts', () => {
+  const { runner, worker } = onGrid()
+  runner.setCall('soft')
+  runner.setCall('hard')
+  runner.advance()
+  worker(0).reply()
+  runner.setCall('soft')
+  runner.setCall(undefined)
+  runner.advance()
+  expect(decisions(worker(0))).toEqual([[pit(1, 'hard')], []])
+})
+
+test('a call made while a lap is in flight is for the lap after it', () => {
+  const { runner, worker } = onGrid()
+  runner.advance()
+  runner.setCall('hard')
+  worker(0).reply()
+  expect(runner.view().call).toBe('hard')
+  runner.advance()
+  expect(decisions(worker(0))).toEqual([[], [pit(2, 'hard')]])
+})
+
+test('no call can be made while lap 49 is in flight, or after it', () => {
+  const { runner, worker, lap } = onGrid()
+  for (let next = 1; next <= 48; next++) {
+    runner.advance()
+    worker(0).reply()
+  }
+  runner.setCall('hard')
+  expect(runner.view().call).toBe('hard') // Lap 49 is the last that allows a stop.
+  runner.setCall(undefined)
+
+  runner.advance()
+  runner.setCall('hard')
+  expect(runner.view().call).toBeUndefined()
+  worker(0).reply()
+  expect(lap()).toBe(49)
+  runner.setCall('hard')
+  expect(runner.view().call).toBeUndefined()
+  runner.advance()
+  worker(0).reply()
+  expect(lap()).toBe(50)
+  expect(decisions(worker(0)).flat()).toEqual([])
+})
+
+test('a rejected call shows an error, stops playing and is not sent again', () => {
+  const { runner, worker, lap } = onGrid()
+  runner.setPlaying(true)
+  runner.setCall('wet' as Compound)
+  vi.advanceTimersByTime(2000)
+  worker(0).reply()
+  expect(runner.view().race.error).toBe('Unknown compound: wet')
+  expect(runner.view()).toMatchObject({ playing: false, call: undefined })
+  expect(lap()).toBe(0)
+
+  runner.advance()
+  worker(0).reply()
+  expect(runner.view().race.error).toBeUndefined()
+  expect(lap()).toBe(1)
+  expect(decisions(worker(0))).toEqual([[pit(1, 'wet' as Compound)], []])
+})
+
+test('New race clears the call', () => {
+  const { runner, worker } = onGrid()
+  runner.setCall('hard')
+  runner.start(config)
+  worker(1).reply()
+  expect(runner.view().call).toBeUndefined()
 })

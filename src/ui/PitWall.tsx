@@ -1,8 +1,10 @@
 import { useCallback, useRef } from 'react'
 import { COMPOUND_PENALTY } from '../engine/step'
+import type { Compound } from '../engine/types'
 import { NewRaceDialog } from './NewRaceDialog'
+import { PitCall } from './PitCall'
 import { SPEEDS, type RunnerView, type Speed } from './raceRunner'
-import { canRun } from './raceState'
+import { canRun, nextPitLap } from './raceState'
 import { useSpaceKey } from './spaceKey'
 import { TimingTower } from './TimingTower'
 
@@ -12,11 +14,12 @@ interface Props {
   onNextLap: () => void
   onPlaying: (playing: boolean) => void
   onSpeed: (speed: Speed) => void
+  onCall: (compound?: Compound) => void
   onNewRace: (seed?: number) => void
 }
 
-export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onNewRace }: Props) {
-  const { config, race, playing, speed } = view
+export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCall, onNewRace }: Props) {
+  const { config, race, playing, speed, call } = view
   const { track, drivers, playerCar, seed } = config
   const now = race.history.at(-1)
   const finished = now?.lap === track.laps
@@ -121,6 +124,15 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onNe
         )}
         {now && <TimingTower config={config} lap={now.lap} cars={now.cars} />}
       </main>
+      {now && ready && (
+        <PitCall
+          config={config}
+          cars={now.cars}
+          lap={nextPitLap(race, track.laps)}
+          call={call}
+          onCall={onCall}
+        />
+      )}
     </>
   )
 }
