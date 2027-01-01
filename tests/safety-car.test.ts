@@ -129,3 +129,40 @@ test('behind the safety car only a stop loses places, and no car beats its own p
     { numRuns: 60 },
   )
 })
+
+const call = (lap: number): Decision => ({ lap, type: 'safetyCar' })
+
+test('a manual safety car comes out on the next lap', () => {
+  const quiet = { ...config, seed: 9 }
+  expect(safetyCarLaps(runRace(quiet))).toEqual([])
+  expect(safetyCarLaps(runRace(quiet, [call(20)])).slice(0, 3)).toEqual([21, 22, 23])
+})
+
+test('a manual safety car never changes a retirement, on green laps or behind a safety car', async () => {
+  await fc.assert(
+    fc.property(seed, fc.integer({ min: 1, max: track.laps - 1 }), pitCalls, (seed, lap, log) => {
+      const race = { ...config, seed }
+      const other = runRace(race, [...possibleCalls(race, log), call(lap)])
+      expect(new Map(retirements(other) as [number, number][])).toEqual(
+        new Map(retirements(runRace(race)) as [number, number][]),
+      )
+    }),
+    { numRuns: 60 },
+  )
+})
+
+test('a manual safety car changes nothing before it comes out', () => {
+  const [plain, other] = [runRace(config), runRace(config, [call(8)])]
+  expect(other.slice(0, 8)).toEqual(plain.slice(0, 8))
+  expect(other[8]?.cars).toEqual(plain[8]?.cars)
+})
+
+test('a random trigger while a manual safety car is out does nothing', () => {
+  // The trigger on lap 13 normally brings it out on lap 14, and it stays until lap 19.
+  const laps = safetyCarLaps(runRace(config, [call(11)]))
+  expect(laps[0]).toBe(12)
+  const restart = laps.findIndex((lap, index) => index > 0 && lap !== (laps[index - 1] ?? 0) + 1)
+  expect(restart).toBe(-1)
+  // A call while it is out does nothing either.
+  expect(safetyCarLaps(runRace(config, [call(15)]))).toEqual([14, 15, 16, 17, 18, 19])
+})

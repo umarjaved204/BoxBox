@@ -111,9 +111,9 @@ test.each(['ultra', 'Soft', '', 'constructor', 'toString', '__proto__'])('a pit 
   expect(() => step(race, [{ lap: 1, type: 'pit', compound }])).toThrow('Unknown compound')
 })
 
-test('a decision that is not a pit call is rejected', () => {
-  const call = { lap: 1, type: 'safetyCar' as 'pit', compound: 'hard' } as const
-  expect(() => step(createRace(config), [call])).toThrow('Unknown decision type: safetyCar')
+test('an unknown decision type is rejected', () => {
+  const call = { lap: 1, type: 'redFlag' as 'pit', compound: 'hard' } as const
+  expect(() => step(createRace(config), [call])).toThrow('Unknown decision type: redFlag')
 })
 
 test('a pit call for a car that is not in the race is rejected', () => {

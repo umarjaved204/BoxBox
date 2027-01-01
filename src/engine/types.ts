@@ -72,4 +72,5 @@ export interface RaceState {
   safetyCar: SafetyCar | null
 }
 
-export type Decision = { lap: number; type: 'pit'; compound: Compound }
+/** A safety car called on a lap comes out on the next one. */
+export type Decision = { lap: number; type: 'pit'; compound: Compound } | { lap: number; type: 'safetyCar' }

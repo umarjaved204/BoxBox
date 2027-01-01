@@ -136,7 +136,14 @@ test('a compound sent as a list cannot pass as a second compound', () => {
   expect(() => replay(config, cheat, 50)).toThrow('Unknown compound')
 })
 
-test('a decision that is not a pit call is rejected', () => {
-  const bad = deepFreeze([{ lap: 25, type: 'safetyCar' as 'pit', compound: 'hard' } as const])
-  expect(() => replay(config, bad, 10)).toThrow('Unknown decision type: safetyCar')
+test.each(['redFlag', 'toString', ''])('a decision of the unknown type "%s" is rejected', (type) => {
+  const bad = deepFreeze([{ lap: 25, type: type as 'pit', compound: 'hard' } as const])
+  expect(() => replay(config, bad, 10)).toThrow(`Unknown decision type: ${type}`)
+})
+
+test('a safety car call can share a lap with a pit call, but not with another one', () => {
+  const call = { lap: 25, type: 'safetyCar' } as const
+  expect(replay(config, deepFreeze([...log, call]), 25).safetyCar).toEqual({ lapsRun: 0 })
+  expect(() => replay(config, deepFreeze([call, call]), 10)).toThrow('Only one safety car call is allowed on lap 25')
+  expect(() => replay(config, deepFreeze([{ ...call, lap: 50 }]), 10)).toThrow('final lap')
 })
