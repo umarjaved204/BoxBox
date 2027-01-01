@@ -247,8 +247,11 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 
 ### Page
 
-`App` picks the seed and runs the race, and `PitWall` draws it from the config and the race history.
+`Site` shows the landing page or the race, depending on the address. `App` picks the seed and runs the race, and `PitWall` draws it from the config and the race history.
 
+- **Addresses:** `/` is the landing page and `/#race` is the race. An address with `?seed=`, valid or not, goes straight to the race. The worker starts only when the race opens. Leaving the race loses it, so the How it works link in the pit wall opens a new tab.
+- **Landing page:** the hero, the seed 1 example race in the gap chart, and How it works. The example is simulated on the page, and the rules take their numbers from the track and tyre files.
+- **Hero:** the picture grows slowly from 3% to 7% larger than its box and moves at most 1% with the mouse, so its edges never show. It stays still on touch and with reduced motion. Below 768 px a tighter crop sits between the text and the buttons.
 - **Seed:** `?seed=42` in the address repeats a race. Without one, each page load picks a random seed. A bad value shows a message and also gets a random seed. The header always shows the seed in use.
 - **Timing tower:** gaps are calculated from `totalTime`. Team colours follow the order of teams in the config and are decoration only, because the team name is in the row too.
 - **Finish:** the page shows the player's position, and the tower marks every car that took the 30 s penalty.

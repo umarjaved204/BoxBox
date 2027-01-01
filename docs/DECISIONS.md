@@ -181,3 +181,11 @@ These are 1x, 2x and 4x. A 50-lap race takes about 200, 100 or 50 seconds. The f
 S, M, H or 1, 2, 3 set the call for the next lap, and Esc returns to staying out. This replaces the earlier rule that keys never box. The risk was an accidental stop, so a key only arms the call: the bar turns red and names the lap and tyre, and the call can be cancelled until that lap starts.
 
 The choices are radio buttons, not toggle buttons, so Space still plays or pauses after a click and cannot cancel a call.
+
+## 37. The race opens at `#race`, without a router
+There are only two screens. A hash works with Back and reload, and needs no router package or server rule. Links with `?seed=` skip the landing page, so shared races still open directly.
+
+## 38. The landing page shows a car and a real race
+The car in the hero is fictional, with no logos or lettering. The chart below it is a real simulated race, seed 1, where boxing on lap 16 undercuts Haddix and lap 17 is too late. `tests/undercut.test.ts` checks both, so a change to the engine cannot quietly make the text wrong.
+
+The page does not mention leaderboards, rewind or other tracks until they exist.
