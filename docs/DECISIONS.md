@@ -155,3 +155,6 @@ Barlow Condensed is for headings, Inter for text and IBM Plex Mono for timing nu
 
 ## 34. The seed is random unless the address sets one
 A fixed seed would give every visitor the same race. `?seed=` makes any race repeatable and easy to share without accounts or storage.
+
+## 35. Play runs at 2, 1 or 0.5 seconds per lap
+These are 1x, 2x and 4x. A 50-lap race takes about 100, 50 or 25 seconds. Review them once pit calls exist in 3.3, because the player then needs time to decide.

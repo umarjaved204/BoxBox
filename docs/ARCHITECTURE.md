@@ -239,10 +239,10 @@ type FromRaceWorker = Ids &
 - A failed request leaves the race and log unchanged.
 - `handleMessage` in `race.ts` does the work and `race.worker.ts` connects it to the browser, so tests need no real worker.
 
-The page side is in `src/ui/raceState.ts`, as pure functions, and `useRace.ts` connects them to React:
+The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` owns the worker and the play timer, and `useRace.ts` connects it to React:
 
 - Only one request is in flight at a time. Asking for another lap while waiting sends nothing.
-- A new race can start at any time, and replaces the request in flight.
+- A new race can start at any time. It stops the play timer, ends the old worker and starts a new one, so it also recovers from a crash.
 - Each reply repeats the IDs of its request. It counts only if both match the request in flight, so a late reply from an old race is ignored.
 
 ### Page
@@ -252,7 +252,11 @@ The page side is in `src/ui/raceState.ts`, as pure functions, and `useRace.ts` c
 - **Seed:** `?seed=42` in the address repeats a race. Without one, each page load picks a random seed. A bad value shows a message and also gets a random seed. The header always shows the seed in use.
 - **Timing tower:** gaps are calculated from `totalTime`. Team colours follow the order of teams in the config and are decoration only, because the team name is in the row too.
 - **Finish:** the page shows the player's position, and the tower marks every car that took the 30 s penalty.
-- **Errors:** worker errors appear above the tower. After a crash the last lap stays on screen and Next lap is disabled.
+- **Errors:** worker errors appear above the tower. After a crash the last lap stays on screen, and only New race works.
+- **Play:** the timer for the next lap starts when the last reply arrives, so laps never pile up. Playing stops at the finish, on an error and when the New race dialog opens.
+- **Space key:** plays or pauses, except with Ctrl, Alt or Cmd, in a dialog, or when the focused element uses Space itself.
+- **New race:** a typed seed goes into the address, and an empty one removes `?seed=` from it.
+- **Narrow screens:** the race controls stick to the top, because the bottom is reserved for the pit call in 3.3. Below 1024 px the tower shows team and status under the driver's name and hides last lap and stops.
 
 ### Planned messages
 
