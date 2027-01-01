@@ -17,7 +17,7 @@ const calls = new Map<string, Compound | undefined>([
 export function callFromKey(event: Key): { compound?: Compound } | null {
   const key = event.key.toLowerCase() // Caps Lock gives S instead of s.
   if (!calls.has(key) || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return null
-  if ((event.target as Element | null)?.closest?.('input:not([type="radio"]), select, textarea')) return null
+  if ((event.target as Element | null)?.closest?.('input:not([type="radio"], [type="range"]), select, textarea')) return null
   return { compound: calls.get(key) }
 }
 
