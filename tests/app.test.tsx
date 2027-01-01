@@ -8,16 +8,30 @@ import type { Decision, RaceConfig } from '../src/engine/types'
 import { App } from '../src/ui/App'
 import { gapText, lapTimeText } from '../src/ui/format'
 import { PitWall } from '../src/ui/PitWall'
+import type { RunnerView } from '../src/ui/raceRunner'
 import type { RaceView } from '../src/ui/raceState'
 import { chooseSeed } from '../src/ui/seed'
 
 const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
 const base: RaceView = { raceId: 1, lastRequestId: 1, waiting: false, history: [] }
 
+const noop = () => {}
+const showView = (view: Partial<RunnerView>) =>
+  renderToStaticMarkup(
+    <PitWall
+      view={{ config, race: base, playing: false, speed: 1, ...view }}
+      onNextLap={noop}
+      onPlaying={noop}
+      onSpeed={noop}
+      onNewRace={noop}
+    />,
+  )
 const show = (race: Partial<RaceView>) =>
-  renderToStaticMarkup(<PitWall config={config} race={{ ...base, ...race }} onNextLap={() => {}} />)
+  showView({ race: { ...base, ...race } })
 const showLap = (lap: number, log: Decision[] = []) => show({ history: [replay(config, log, lap)] })
 const rows = (html: string) => html.split('<tr').slice(2)
+const disabled = (html: string) =>
+  [...html.matchAll(/<button[^>]*disabled=""[^>]*>([^<]*)/g)].map((match) => match[1])
 const text = (html: string) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
 
 test('the app shows its name, says it is unofficial and shows the seed from the address', () => {
@@ -107,7 +121,7 @@ test('the finish shows my position and marks the 30 s penalty', () => {
   const position = replay(config, [], 50).cars.findIndex((car) => car.id === 11) + 1
   const html = showLap(50)
   expect(html).toContain(`Finished: you are P${position} of 20, with a 30 s penalty`)
-  expect(html).toMatch(/<button[^>]*disabled=""/)
+  expect(disabled(html)).toEqual(['Play', 'Next lap'])
   const penalised = rows(html).filter((row) => row.includes('+30 s penalty'))
   expect(penalised).toHaveLength(1)
   expect(penalised[0]).toContain('>You<')
@@ -129,5 +143,20 @@ test('a worker error is shown, before the start and during the race', () => {
   const crashed = show({ error: 'Broken', waiting: true, history: [replay(config, [], 3)] })
   expect(crashed).toMatch(/role="alert"[^>]*>Broken</)
   expect(rows(crashed)).toHaveLength(20)
-  expect(crashed).toMatch(/<button[^>]*disabled=""/)
+  expect(disabled(crashed)).toEqual(['Play', 'Next lap'])
+})
+
+test('the controls show the lap, my position and the speed in use', () => {
+  const html = showView({ race: { ...base, history: [replay(config, [], 0)] }, speed: 2 })
+  expect(html).toContain('Lap 0 / 50')
+  expect(html).toContain('P11 of 20')
+  expect(html).toMatch(/checked=""[^>]*>2x/)
+  expect(disabled(html)).toEqual([])
+})
+
+test('while playing, the button says Pause and laps are not announced', () => {
+  const html = showView({ race: { ...base, history: [replay(config, [], 3)] }, playing: true })
+  expect(html).toContain('>Pause<')
+  expect(html).toMatch(/role="status"[^>]*>Playing</)
+  expect(disabled(html)).toEqual(['Next lap'])
 })
