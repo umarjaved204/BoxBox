@@ -12,7 +12,7 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 
 ## Race rules
 
-- Dry races on several fictional tracks. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track has 50 laps, and the values below are for that track.
+- Dry races on several fictional tracks. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track, Alder Park, has 50 laps, and the values below are for that track.
 - 20 cars in 10 fictional teams. The player controls one car.
 - The grid order is fixed in the config. Each car starts 0.2 s* behind the one ahead.
 - Compounds are soft, medium and hard. Each car must use at least two. A finisher that does not gets 30 s added to its time.
@@ -42,7 +42,7 @@ lap time = base pace + driver + compound + tyre wear + fuel + noise   (then traf
 | Fuel | 0.032 s* x laps remaining after this one |
 | Noise | `(u1 + u2 - 1) x 0.4` s*, from two keyed draws |
 
-Wear is `track wear factor x (linear x age + 0.02 x max(0, age - cliff)^2)`, where age is the wear already on the tyre at the start of the lap. The first track's wear factor is 1.
+Wear is `track wear factor x (linear x age + 0.02 x max(0, age - cliff)^2)`, where age is the wear already on the tyre at the start of the lap. The first track's wear factor is 1. `tyreWear` in `tyres.ts` calculates wear, and `lapTime` in `laptime.ts` adds up all the terms before traffic.
 
 | Compound | Offset (s) | Linear (s per lap) | Cliff (laps) |
 |---|---|---|---|
@@ -50,7 +50,7 @@ Wear is `track wear factor x (linear x age + 0.02 x max(0, age - cliff)^2)`, whe
 | Medium* | 0.5 | 0.055 | 23 |
 | Hard* | 0.8 | 0.035 | 34 |
 
-On the 50-lap first track, a check of tyre time plus green-flag pit cost, with no traffic or noise, puts the best soft/hard, soft/medium and medium/hard one-stops within 2.3 s of each other. The best two-stop is about 4 s slower than the best one-stop. No plan is obviously right, so traffic and safety cars can decide it.
+On the 50-lap first track, a check of tyre time plus green-flag pit cost, with no traffic or noise, puts the best soft/hard, soft/medium and medium/hard one-stops within 2.3 s of each other. The best two-stop is about 4 s slower than the best one-stop. No plan is obviously right, so traffic and safety cars can decide it. `tests/strategy.test.ts` checks these numbers.
 
 **Undercut:** new tyres are faster than worn ones, so stopping a lap earlier gains time.
 **Overcut:** staying out wins when the rival rejoins in traffic, when its new hards are slower than your healthy tyres, or when a safety car makes your later stop cheaper.
