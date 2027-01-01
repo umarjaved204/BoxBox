@@ -129,7 +129,8 @@ test('every rival uses two compounds, and a stop after that pays back', async ()
           const before = history[index - 1]?.cars.find(({ id }) => id === car.id)
           if (!before || !car.pitLaps.includes(lap) || before.usedCompounds.length < 2) continue
           const left = laps - lap
-          expect(pitLoss + time(car.compound, 0, left)).toBeLessThan(
+          const cost = history[index - 1]?.safetyCar ? track.safetyCarPitLoss : pitLoss
+          expect(cost + time(car.compound, 0, left)).toBeLessThan(
             time(before.compound, before.tyreAge + 1, left),
           )
         }

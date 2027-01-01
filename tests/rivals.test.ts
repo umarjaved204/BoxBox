@@ -34,11 +34,15 @@ const rival: CarState = {
 }
 
 /** What the rival does on `lap`. */
-function decide(lap: number, car: Partial<CarState>, { laps = 50, others = [] as CarState[] } = {}) {
+function decide(
+  lap: number,
+  car: Partial<CarState>,
+  { laps = 50, others = [] as CarState[], safetyCar = null as RaceState['safetyCar'] } = {},
+) {
   const state: RaceState = {
     config: { ...config, track: { ...config.track, laps } },
     lap: lap - 1,
-    safetyCar: null,
+    safetyCar,
     cars: [{ ...rival, ...car }, ...others],
   }
   return rivalStop(state, { ...rival, ...car }, driver)
@@ -132,4 +136,20 @@ test('a rival covers only when its tyres are at least 14 laps old', () => {
 test('covering after two compounds has to pay back too', () => {
   const car: Partial<CarState> = { compound: 'hard', tyreAge: 14, usedCompounds: ['soft', 'hard'] }
   expect(decide(40, car, { others: [stopper(0.5, 39)] })).toBeUndefined()
+})
+
+test('under the safety car a rival stops from a tyre age of 10 laps, but not in the last 5', () => {
+  const safetyCar = { lapsRun: 0 }
+  expect(decide(20, { ...onMediums, tyreAge: 9.5 }, { safetyCar })).toBeUndefined()
+  expect(decide(20, { ...onMediums, tyreAge: 10 }, { safetyCar })).toBe('hard')
+  expect(decide(20, { ...onMediums, tyreAge: 10 })).toBeUndefined()
+  expect(decide(46, { ...onMediums, tyreAge: 20 }, { safetyCar })).toBeUndefined()
+})
+
+test('a second stop under the safety car has to pay back its lower cost', () => {
+  const car: Partial<CarState> = { compound: 'medium', tyreAge: 22, usedCompounds: ['soft', 'medium'] }
+  // Over the last 9 laps, staying out costs 21.9 s. New softs cost 3.2 s, plus the stop.
+  expect(decide(41, car)).toBeUndefined()
+  expect(decide(41, car, { safetyCar: { lapsRun: 0 } })).toBe('soft')
+  expect(decide(41, { ...car, tyreAge: 10 }, { safetyCar: { lapsRun: 0 } })).toBeUndefined()
 })
