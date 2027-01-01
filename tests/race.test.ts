@@ -1,0 +1,82 @@
+import * as fc from 'fast-check'
+import { expect, test } from 'vitest'
+import { drivers } from '../src/data/drivers'
+import track from '../src/data/tracks/alder-park.json'
+import tyres from '../src/data/tyres.json'
+import { createRace, step } from '../src/engine/step'
+import type { Compound, Decision, RaceConfig, RaceState } from '../src/engine/types'
+
+const config: RaceConfig = { seed: 1, playerCar: 1, track, tyres, drivers }
+
+/** Any later write to a frozen object throws, so a race that finishes never changed its inputs. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    Object.values(value).forEach(deepFreeze)
+  }
+  return value
+}
+
+/** Every state from the grid to the finish, with all inputs frozen. */
+function runRace(config: RaceConfig, log: Decision[]): RaceState[] {
+  let state = deepFreeze(createRace(deepFreeze(config)))
+  const history = [state]
+  while (state.lap < config.track.laps) {
+    const calls = deepFreeze(log.filter((call) => call.lap === state.lap + 1))
+    state = deepFreeze(step(state, calls))
+    history.push(state)
+  }
+  return history
+}
+
+test('a full 50-lap race finishes with the player pitting', () => {
+  const history = runRace(structuredClone(config), [{ lap: 25, type: 'pit', compound: 'hard' }])
+  const finish = history.at(-1)
+  expect(history).toHaveLength(51)
+  expect(finish?.lap).toBe(50)
+  expect(finish?.cars).toHaveLength(20)
+
+  const player = finish?.cars.find((car) => car.id === config.playerCar)
+  expect(player).toMatchObject({
+    compound: 'hard',
+    tyreAge: 25,
+    usedCompounds: ['soft', 'hard'],
+    pitLaps: [25],
+  })
+  // The total is every lap the player drove, with no penalty. The player starts at 0 s.
+  const driven = history.map((state) => state.cars.find((car) => car.id === 1)?.lastLapTime ?? NaN)
+  expect(player?.totalTime).toBeCloseTo(driven.reduce((sum, time) => sum + time, 0), 8)
+})
+
+const compound = fc.constantFrom<Compound>('soft', 'medium', 'hard')
+const log = fc.uniqueArray(
+  fc.record({ lap: fc.integer({ min: 1, max: track.laps - 1 }), type: fc.constant('pit' as const), compound }),
+  { selector: (call) => call.lap, maxLength: 4 },
+)
+const seed = fc.integer({ min: -(2 ** 31), max: 2 ** 31 - 1 })
+
+test('the same inputs give the same race and never change', async () => {
+  await fc.assert(
+    fc.property(seed, log, (seed, log) => {
+      const inputs = structuredClone({ config: { ...config, seed }, log })
+      const first = runRace(inputs.config, inputs.log)
+      expect(inputs).toEqual({ config: { ...config, seed }, log })
+      expect(runRace(structuredClone({ ...config, seed }), log)).toEqual(first)
+    }),
+    { numRuns: 30 },
+  )
+})
+
+test('every lap keeps all the cars, sorted by total time', async () => {
+  const ids = drivers.map((driver) => driver.id).sort((a, b) => a - b)
+  await fc.assert(
+    fc.property(seed, log, (seed, log) => {
+      for (const { cars } of runRace(structuredClone({ ...config, seed }), log)) {
+        const times = cars.map((car) => car.totalTime)
+        expect(times).toEqual(times.toSorted((a, b) => a - b))
+        expect(cars.map((car) => car.id).sort((a, b) => a - b)).toEqual(ids)
+      }
+    }),
+    { numRuns: 30 },
+  )
+})
