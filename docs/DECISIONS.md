@@ -64,3 +64,26 @@ Proposal: speed up the engine first. If that is not enough, split a replay over 
 
 ## 19. TypeScript 6.0, not 7
 The current `typescript-eslint` (8.79.0) accepts only TypeScript versions below 6.1, and lint enforces the engine rules. Upgrade when it supports 7.
+
+## 20. Lapped cars do not cause traffic
+Traffic compares total race times, so a car only meets the cars next to it in the running order. A lapped car never holds up the leader, and there are no blue flags. Modelling it would need positions around the lap, which a lap-by-lap engine does not have.
+
+This is a known limitation. In a prototype with a 90 s base lap, the gap from first to last reached 73 s over 50 laps and 108 s over 78 laps, so lapping would matter mainly in long races. Revisit it if the longer tracks in 5.3 look wrong.
+
+## 21. The engine may use only three Math functions (settles 17)
+`Math.min`, `Math.max` and `Math.imul` give the same result in every JavaScript engine. Lint bans the rest, and `**`, in `src/engine`.
+
+## 22. Rival strategy comes before replay and timing
+This swaps 2.5 and 2.6. Otherwise the timing would leave out rival decisions, and the saved full-race result would change one milestone later.
+
+## 23. A passed car gives way, and the grid starts 0.4 s apart (built in 2.3 and 2.4)
+Under the first rules, a car could pass, be held 0.4 s behind the next car and land level with the car it had just passed. The tie rule then undid the pass. Now the attacker moves ahead and the cars behind it are pushed back to keep 0.4 s gaps. The grid gap rises from 0.2 s to match.
+
+## 24. Rivals stop only when it helps (built in 2.5)
+Once a rival has used two compounds, it stops again only if the predicted time on new tyres plus pit loss beats staying out. In a prototype without this, 28% of cars made extra stops, mostly in the last 10 laps. Rivals also cover an undercut only from a car that was behind them, because one already ahead is not a threat.
+
+## 25. Safety car and retirement fields wait for 4.1
+Nothing in Stage 2 would use them, and unused fields would need tests and validation anyway.
+
+## 26. Drivers are stored in TypeScript, tracks and tyres in JSON
+TypeScript reads `"soft"` in a JSON file as any string, so a driver's start compound would fail type checks.

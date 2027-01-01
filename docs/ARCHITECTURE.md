@@ -24,7 +24,7 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 
 ### Simplifications
 
-- Every running car completes the full race distance. There are no lapped cars or blue flags.
+- Every running car completes the full race distance. Known limitation: lapped cars do not cause traffic, and there are no blue flags (decision 20).
 - Pit stops have no random delay, and teammates never queue in the pits.
 - There are no tyre warm-up, weather, DRS, damage or team orders.
 
@@ -84,8 +84,10 @@ It takes the compound with the lowest predicted tyre time over the remaining lap
 
 ## Engine types
 
+These match `src/engine/types.ts`. Milestone 4.1 adds the safety car and retirement fields: `Track.safetyCarPitLoss`, `CarState.retiredOnLap`, `RaceState.safetyCar` (`{ lapsRun: number } | null`, what applies to the next lap) and a `safetyCar` decision.
+
 ```ts
-type CarId = number
+type CarId = number                     // stable id from the config, never a position
 type Compound = 'soft' | 'medium' | 'hard'
 
 interface Track {
@@ -95,11 +97,10 @@ interface Track {
   basePace: number
   wearFactor: number
   pitLoss: number
-  safetyCarPitLoss: number
 }
 
 interface RaceConfig {
-  seed: number
+  seed: number                          // a 32-bit integer
   playerCar: CarId
   track: Track
   tyres: Record<Compound, TyreParams>   // offset, linear, cliff
@@ -114,19 +115,15 @@ interface CarState {
   tyreAge: number
   usedCompounds: Compound[]
   pitLaps: number[]
-  retiredOnLap: number | null
 }
 
 interface RaceState {
   config: RaceConfig
   lap: number                           // laps completed; 0 is the grid
-  cars: CarState[]                      // running order, retired cars last
-  safetyCar: { lapsRun: number } | null // what applies to the next lap
+  cars: CarState[]                      // running order
 }
 
-type Decision =
-  | { lap: number; type: 'pit'; compound: Compound }
-  | { lap: number; type: 'safetyCar' }
+type Decision = { lap: number; type: 'pit'; compound: Compound }
 ```
 
 Positions and gaps are calculated from `totalTime`, not stored.
@@ -146,7 +143,7 @@ For lap L = `state.lap + 1`:
 
 ## Random numbers
 
-`random(seed, lap, car, purpose)` hashes its inputs to a number from 0 up to 1. There is no running generator, so no draw depends on how many came before it.
+`random(seed, lap, car, purpose)` hashes its inputs to a number from 0 up to 1. There is no running generator, so no draw depends on how many came before it. `car` is the driver's id from the config, never a running position or array index, so reordering cars does not change their draws.
 
 | Purpose | Per |
 |---|---|
@@ -157,7 +154,9 @@ For lap L = `state.lap + 1`:
 | `incident` | lap |
 | `safetyCarEnd` | lap |
 
-Draws that belong to the lap use car `-1`. The hash uses 32-bit integer maths, and the model avoids functions such as `Math.log` and `Math.sin`, whose last digits can differ between browsers.
+Draws that belong to the lap use car `-1`. The hash is 32-bit MurmurHash3 over the four inputs as integers. Each purpose has a fixed number in `rng.ts`. The first three exist now, and 4.1 adds the rest.
+
+The engine uses only `Math.min`, `Math.max` and `Math.imul`, because the last digits of functions such as `Math.log` can differ between browsers.
 
 ## Decision log, replay and rewind
 
@@ -222,7 +221,7 @@ One Cloudflare Worker serves the site and the API, with a D1 database. Guests ca
 
 ### Limits
 
-- A free Worker request gets 10 ms of CPU time, and one replay has to fit. A rough stand-in for a 70-lap replay took 6.6 ms on its first run and 0.7 ms once warm, on a laptop. Milestone 2.5 times the real engine, and 6.4 measures it on Cloudflare.
+- A free Worker request gets 10 ms of CPU time, and one replay has to fit. A rough stand-in for a 70-lap replay took 6.6 ms on its first run and 0.7 ms once warm, on a laptop. Milestone 2.6 times the real engine, and 6.4 measures it on Cloudflare.
 - Free daily limits are 100,000 Worker requests, 5 million D1 rows read and 100,000 rows written. Static files do not count.
 - The challenge seed is public and the engine runs in the browser, so players can rewind or search for the best plan. The leaderboard proves a result is possible, not that it was a first attempt.
 
@@ -234,14 +233,14 @@ One Cloudflare Worker serves the site and the API, with a D1 database. Guests ca
 ## Folders
 
 ```
-src/engine/          types, rng, tyres, laptime, pit, traffic, rivals, safetycar, step, replay
+src/engine/          types, rng, tyres, laptime, traffic, rivals, safetycar, step, replay
 src/worker/          messages, race worker, prediction worker
 src/ui/              components, charts, state
-src/data/            one JSON per track, plus drivers and tyres
+src/data/            one JSON per track, tyres as JSON, drivers as TypeScript
 server/              auth, saves, leaderboard, D1 migrations (Stage 6)
 scripts/calibrate/   offline FastF1 tyre fitting
 tests/               unit, property, e2e
 .github/workflows/   lint, typecheck, test, build, deploy
 ```
 
-A lint rule bans the DOM, `Math.random` and `Date` in `src/engine`.
+Lint rules in `src/engine` ban the DOM, `Date`, `**` and every `Math` function except `min`, `max` and `imul`.

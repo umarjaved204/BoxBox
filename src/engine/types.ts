@@ -1,0 +1,64 @@
+/** Stable id from the config. Never a running position or an array index. */
+export type CarId = number
+
+export type Compound = 'soft' | 'medium' | 'hard'
+
+export interface TyreParams {
+  /** Seconds per lap slower than a new soft. */
+  offset: number
+  /** Seconds added per lap of tyre age. */
+  linear: number
+  /** Tyre age in laps after which wear speeds up. */
+  cliff: number
+}
+
+export interface Track {
+  id: string
+  name: string
+  laps: number
+  basePace: number
+  wearFactor: number
+  pitLoss: number
+}
+
+export interface Driver {
+  id: CarId
+  name: string
+  team: string
+  /** Seconds per lap slower than base pace. */
+  pace: number
+  /** Seconds of tyre wear per lap at which a rival pits. */
+  wearLimit: number
+  startCompound: Compound
+}
+
+export interface RaceConfig {
+  /** A 32-bit integer. */
+  seed: number
+  playerCar: CarId
+  track: Track
+  tyres: Record<Compound, TyreParams>
+  /** In grid order. */
+  drivers: Driver[]
+}
+
+export interface CarState {
+  id: CarId
+  /** Seconds since the start. Lower is ahead. */
+  totalTime: number
+  lastLapTime: number
+  compound: Compound
+  tyreAge: number
+  usedCompounds: Compound[]
+  pitLaps: number[]
+}
+
+export interface RaceState {
+  config: RaceConfig
+  /** Laps completed. 0 is the grid. */
+  lap: number
+  /** In running order. */
+  cars: CarState[]
+}
+
+export type Decision = { lap: number; type: 'pit'; compound: Compound }
