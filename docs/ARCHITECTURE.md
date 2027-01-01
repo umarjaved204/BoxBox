@@ -255,8 +255,11 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Errors:** worker errors appear above the tower. After a crash the last lap stays on screen, and only New race works.
 - **Play:** the timer for the next lap starts when the last reply arrives, so laps never pile up. Playing stops at the finish, on an error and when the New race dialog opens.
 - **Space key:** plays or pauses, except with Ctrl, Alt or Cmd, in a dialog, or when the focused element uses Space itself.
+- **Pit call:** `raceRunner.ts` holds one call for the next lap and sends it when that lap starts. It is cleared as it is sent, so a rejected call is not sent again. While a lap is in flight, a new call is for the lap after it. No call is possible for the final lap.
+- **Call keys:** S, M, H or 1, 2, 3 choose a tyre and Esc stays out. Keys with Ctrl, Alt or Cmd, held keys, typing in a field and an open dialog are ignored.
+- **Rejoin estimate:** adds the pit loss to the current gaps and assumes nobody else stops. It never uses the seed.
 - **New race:** a typed seed goes into the address, and an empty one removes `?seed=` from it.
-- **Narrow screens:** the race controls stick to the top, because the bottom is reserved for the pit call in 3.3. Below 1024 px the tower shows team and status under the driver's name and hides last lap and stops.
+- **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 1024 px the tower shows team and status under the driver's name and hides last lap and stops.
 
 ### Planned messages
 

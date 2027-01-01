@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 3.2b done.
-**Next:** 3.3
+**Now:** 3.3 done.
+**Next:** 3.4
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -32,7 +32,7 @@ Done when: the same seed and decisions give an identical full-race result, and p
 - [x] 3.1 Worker message protocol
 - [x] 3.2a Theme, header, timing tower, Next lap, `?seed=`, finish message and worker errors
 - [x] 3.2b Play and Pause, speeds, New race, Space key and phone layout
-- [ ] 3.3 Pit call and tyre choice
+- [x] 3.3 Pit call and tyre choice
 - [ ] 3.4 Gap chart, and review decision 28 after playtesting
 - [ ] 3.5 Landing page and How it works
 
