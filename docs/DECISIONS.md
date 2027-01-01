@@ -57,8 +57,8 @@ Settle this before the lap time model in 2.2. JavaScript lets engines approximat
 
 Proposal: use only `+ - * /`, comparisons, `Math.min`, `Math.max` and the integer operations in the random hash, write squares as `x * x`, and enforce it with lint. The current formulas need nothing else.
 
-## 18. Open: a replay may not fit the free CPU limit
-Measure this on a temporary Cloudflare Worker in 2.8, before Stage 3, then again with the real API in 6.4. Settle it before leaderboards in 6.5. A free Worker request gets 10 ms of CPU time.
+## 18. Open: a replay does not reliably fit the free CPU limit
+Measured on a temporary Cloudflare Worker in 2.8. Measure again with the real API in 6.4, and settle it before leaderboards in 6.5. A free Worker request gets 10 ms of CPU time.
 
 Measured in 2.6: a 70-lap replay with 20 cars and two player stops, in 40 new Node 24 processes on a laptop (Intel i5-1235U).
 
@@ -68,9 +68,23 @@ Measured in 2.6: a 70-lap replay with 20 cars and two player stops, in 40 new No
 | Second | 5.4 ms | 9.6 ms |
 | After 300 runs | 1.2 ms | 1.6 ms |
 
-A second set of 20 first runs had a median of 12.1 ms, so first runs vary a lot. The cost is mostly code running for the first time: no single part stands out, and removing the rivals or traffic only brought the median to just under 10 ms. Cloudflare may behave differently, because a Worker can stay warm between requests. CI does not enforce a time.
+A second set of 20 first runs had a median of 12.1 ms, so first runs vary a lot. The cost is mostly code running for the first time: no single part stands out, and removing the rivals or traffic only brought the median to just under 10 ms. CI does not enforce a time.
 
-Proposal: speed up the engine first. If that is not enough, split a replay over several requests and save the race state between them. The paid plan has a higher limit but breaks the $0 budget.
+Measured in 2.8: the same kind of replay on a temporary Worker on the free plan, one replay per request. CPU times come from `wrangler tail`, in whole milliseconds. Cold means the first request a copy of the Worker handles.
+
+| Replay | Samples | Median | 95th percentile | Maximum | Over 10 ms |
+|---|---|---|---|---|---|
+| Cold, one after each redeploy | 20 | 7 ms | 13 ms | 15 ms | 5 |
+| Cold, during the warm test | 19 | 7 ms | 15 ms | 15 ms | 6 |
+| Warm | 281 | 2 ms | 7 ms | 17 ms | 4 |
+
+Requests that did no engine work took 0 to 1 ms. Every result matched Node exactly. Cloudflare stopped none of the requests over 10 ms, but that is not a pass, because the documented limit is still 10 ms. Keeping the Worker warm is not enough either: 300 requests in a row were spread over 19 copies, and some warm replays went over. All requests went through one Cloudflare location on one day.
+
+Leading option, not a final design: split a replay over several requests. The paid plan has a higher limit but breaks the $0 budget.
+
+For 6.4:
+- Keep any race state carried between requests on the server, or sign it and have the server check the signature. Never trust state sent back by the browser.
+- Measure the split replay on Cloudflare too, and judge it by the cold 95th percentile.
 
 ## 19. TypeScript 6.0, not 7
 The current `typescript-eslint` (8.79.0) accepts only TypeScript versions below 6.1, and lint enforces the engine rules. Upgrade when it supports 7.
