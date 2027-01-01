@@ -1,0 +1,292 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a saved race never changes 1`] = `
+{
+  "cars": [
+    {
+      "compound": "hard",
+      "id": 1,
+      "lastLapTime": 92.02027113145216,
+      "pitLaps": [
+        15,
+      ],
+      "totalTime": 4622.857781153769,
+      "tyreAge": 35,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 3,
+      "lastLapTime": 92.0750988394022,
+      "pitLaps": [
+        16,
+      ],
+      "totalTime": 4625.077576798909,
+      "tyreAge": 34,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 2,
+      "lastLapTime": 91.91027839887886,
+      "pitLaps": [
+        15,
+      ],
+      "totalTime": 4627.4947420811095,
+      "tyreAge": 35,
+      "usedCompounds": [
+        "medium",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 4,
+      "lastLapTime": 92.35640969788655,
+      "pitLaps": [
+        15,
+      ],
+      "totalTime": 4634.061328963841,
+      "tyreAge": 35,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 6,
+      "lastLapTime": 92.3757007656619,
+      "pitLaps": [
+        14,
+      ],
+      "totalTime": 4639.292484972215,
+      "tyreAge": 36,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 7,
+      "lastLapTime": 92.01958801586181,
+      "pitLaps": [
+        26,
+      ],
+      "totalTime": 4643.313884199895,
+      "tyreAge": 24,
+      "usedCompounds": [
+        "medium",
+        "hard",
+      ],
+    },
+    {
+      "compound": "soft",
+      "id": 5,
+      "lastLapTime": 91.42594484105706,
+      "pitLaps": [
+        16,
+        36,
+      ],
+      "totalTime": 4645.492372599747,
+      "tyreAge": 14,
+      "usedCompounds": [
+        "medium",
+        "soft",
+      ],
+    },
+    {
+      "compound": "medium",
+      "id": 8,
+      "lastLapTime": 94.17835657004268,
+      "pitLaps": [
+        18,
+      ],
+      "totalTime": 4651.693873294779,
+      "tyreAge": 32,
+      "usedCompounds": [
+        "hard",
+        "medium",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 9,
+      "lastLapTime": 92.51847332607954,
+      "pitLaps": [
+        13,
+      ],
+      "totalTime": 4658.14334400978,
+      "tyreAge": 37,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 10,
+      "lastLapTime": 92.76234032625331,
+      "pitLaps": [
+        18,
+      ],
+      "totalTime": 4663.180145290438,
+      "tyreAge": 32,
+      "usedCompounds": [
+        "medium",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 12,
+      "lastLapTime": 92.86793740758672,
+      "pitLaps": [
+        17,
+      ],
+      "totalTime": 4666.343042166923,
+      "tyreAge": 33,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 11,
+      "lastLapTime": 92.76401295349024,
+      "pitLaps": [
+        21,
+      ],
+      "totalTime": 4666.743042166922,
+      "tyreAge": 29,
+      "usedCompounds": [
+        "medium",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 14,
+      "lastLapTime": 92.74177396252708,
+      "pitLaps": [
+        20,
+      ],
+      "totalTime": 4667.143042166922,
+      "tyreAge": 30,
+      "usedCompounds": [
+        "medium",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 15,
+      "lastLapTime": 92.90652707833797,
+      "pitLaps": [
+        14,
+      ],
+      "totalTime": 4673.684223049561,
+      "tyreAge": 36,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 18,
+      "lastLapTime": 92.99631283182651,
+      "pitLaps": [
+        13,
+      ],
+      "totalTime": 4681.5095700259135,
+      "tyreAge": 37,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 16,
+      "lastLapTime": 92.9963128318268,
+      "pitLaps": [
+        26,
+      ],
+      "totalTime": 4681.909570025913,
+      "tyreAge": 24,
+      "usedCompounds": [
+        "medium",
+        "hard",
+      ],
+    },
+    {
+      "compound": "soft",
+      "id": 17,
+      "lastLapTime": 92.9963128318268,
+      "pitLaps": [
+        36,
+      ],
+      "totalTime": 4682.309570025913,
+      "tyreAge": 14,
+      "usedCompounds": [
+        "hard",
+        "soft",
+      ],
+    },
+    {
+      "compound": "soft",
+      "id": 13,
+      "lastLapTime": 92.9963128318268,
+      "pitLaps": [
+        15,
+        39,
+      ],
+      "totalTime": 4682.709570025912,
+      "tyreAge": 11,
+      "usedCompounds": [
+        "hard",
+        "medium",
+        "soft",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 19,
+      "lastLapTime": 92.8935190971382,
+      "pitLaps": [
+        25,
+      ],
+      "totalTime": 4686.974506212958,
+      "tyreAge": 25,
+      "usedCompounds": [
+        "medium",
+        "hard",
+      ],
+    },
+    {
+      "compound": "soft",
+      "id": 20,
+      "lastLapTime": 93.05588147424162,
+      "pitLaps": [
+        33,
+      ],
+      "totalTime": 4688.1142244053635,
+      "tyreAge": 17,
+      "usedCompounds": [
+        "hard",
+        "soft",
+      ],
+    },
+  ],
+  "lap": 50,
+}
+`;
