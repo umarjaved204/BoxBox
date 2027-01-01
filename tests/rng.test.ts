@@ -18,8 +18,8 @@ test.each(examples)('random(%i, %i, %i, %s) never changes', (seed, lap, car, pur
   expect(random(seed, lap, car, purpose)).toBe(hash / 2 ** 32)
 })
 
-test('results are from 0 up to 1', () => {
-  fc.assert(
+test('results are from 0 up to 1', async () => {
+  await fc.assert(
     fc.property(
       fc.integer(),
       fc.integer(),

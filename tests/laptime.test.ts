@@ -40,8 +40,8 @@ test('noise comes from the two keyed draws', () => {
   expect(lapNoise(1, 1, 0)).toBeCloseTo(expected, 10)
 })
 
-test('noise stays within 0.4 s and repeats for the same inputs', () => {
-  fc.assert(
+test('noise stays within 0.4 s and repeats for the same inputs', async () => {
+  await fc.assert(
     fc.property(fc.integer(), fc.integer(), fc.integer(), (seed, lap, car) => {
       const noise = lapNoise(seed, lap, car)
       expect(Math.abs(noise)).toBeLessThanOrEqual(0.4)
