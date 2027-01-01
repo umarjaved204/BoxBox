@@ -127,3 +127,13 @@ test('a rival changed during the race gets its whole line, label, stops and summ
   expect(() => labelAbove(after, 'Varga')).not.toThrow()
   expect(after).not.toMatch(/Haddix(?!<\/option>)/)
 })
+
+test('the line of a retired rival ends on its last lap, and it never looks like the leader', () => {
+  // In this race, car 17 retires on lap 16.
+  const history = race(20, [], { ...config, seed: 349 })
+  const html = show(history, 17, { ...config, seed: 349 })
+  expect(lines(html).rival.at(-1)?.[0]).toBe(15)
+  expect(html).toMatch(/>Nyberg out</)
+  expect(html).toMatch(/Lap 20: You: \+[\d.]+\. Nyberg: out\./)
+  expect(html).toMatch(/<th scope="row">16<\/th><td>.*?<\/td><td>Out<\/td>/)
+})

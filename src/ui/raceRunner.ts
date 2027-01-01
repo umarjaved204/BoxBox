@@ -67,7 +67,7 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
   /** Runs the next lap with the pit call, if there is one. */
   function advance() {
     const { call } = view
-    const lap = nextPitLap(view.race, view.config.track.laps)
+    const lap = nextPitLap(view.race, view.config)
     const decisions: Decision[] = call && lap ? [{ lap, type: 'pit', compound: call }] : []
     const { race, message } = advanceRace(view.race, decisions)
     if (!message) return
@@ -89,7 +89,7 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     advance,
     setPlaying: (playing: boolean) => update({ playing }),
     setCall(compound?: Compound) {
-      if (nextPitLap(view.race, view.config.track.laps) !== undefined) update({ call: compound })
+      if (nextPitLap(view.race, view.config) !== undefined) update({ call: compound })
     },
     setSpeed: (speed: Speed) => update({ speed }),
   }

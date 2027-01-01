@@ -60,11 +60,17 @@ export function canRun(race: RaceView, laps: number): boolean {
   return lap !== undefined && lap < laps && !crashed
 }
 
-/** The lap a pit call made now would be for, or undefined if no stop is possible. */
-export function nextPitLap(race: RaceView, laps: number): number | undefined {
+/** The lap a call made now would be for, or undefined if it is too late for one. */
+export function nextCallLap(race: RaceView, laps: number): number | undefined {
   const last = race.history.at(-1)
   if (!last || !canRun(race, laps)) return undefined
   // A lap already sent to the worker can no longer be changed.
   const lap = last.lap + (race.waiting ? 2 : 1)
   return lap < laps ? lap : undefined
+}
+
+/** The same for a pit call, which a retired car cannot make. */
+export function nextPitLap(race: RaceView, { track, playerCar }: RaceConfig): number | undefined {
+  const player = race.history.at(-1)?.cars.find((car) => car.id === playerCar)
+  return player?.retiredOnLap ? undefined : nextCallLap(race, track.laps)
 }

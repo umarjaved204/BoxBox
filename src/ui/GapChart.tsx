@@ -19,7 +19,9 @@ export function GapChart({ config, history, rival, onRival }: Props) {
   const lap = Math.min(hovered ?? picked ?? last, last)
 
   const gaps = gapsToLeader(history)
-  const gap = (id: CarId, lap: number) => gaps.get(id)?.[lap] ?? 0
+  const gap = (id: CarId, lap: number) => gaps.get(id)?.[lap]
+  /** The last lap the car completed, where its line ends. */
+  const end = (id: CarId) => (gaps.get(id)?.length ?? 1) - 1
   const stops = (id: CarId) => history.at(-1)?.cars.find((car) => car.id === id)?.pitLaps ?? []
   const rivalName = drivers.find(({ id }) => id === rival)?.name.split(' ').at(-1) ?? ''
   const pair = [
@@ -31,11 +33,12 @@ export function GapChart({ config, history, rival, onRival }: Props) {
   // The plot is stretched to fit, so lines use laps and seconds, and text sits on top in HTML.
   const top = -max * 0.03 // Room for a thick line at a gap of 0.
   const left = (lap: number) => `${(lap / track.laps) * 100}%`
-  const down = (gap: number) => `${((gap - top) / (max - top)) * 100}%`
+  const down = (gap = 0) => `${((gap - top) / (max - top)) * 100}%`
   const points = (id: CarId) => gaps.get(id)?.map((gap, lap) => `${lap},${gap}`).join(' ')
 
   const summary = lapSummary(lap, gap(playerCar, lap), gap(rival, lap), rivalName)
-  const playerAhead = gap(playerCar, last) <= gap(rival, last)
+  const shared = Math.min(end(playerCar), end(rival))
+  const playerAhead = (gap(playerCar, shared) ?? 0) <= (gap(rival, shared) ?? 0)
 
   function lapAt(event: PointerEvent<HTMLDivElement>) {
     const { left, width } = event.currentTarget.getBoundingClientRect()
@@ -127,9 +130,10 @@ export function GapChart({ config, history, rival, onRival }: Props) {
                 {/* The car ahead is labelled above its line and the other below, so they never overlap. */}
                 <span
                   className={`absolute pl-1.5 font-semibold whitespace-nowrap ${ahead ? '-translate-y-full' : ''}`}
-                  style={{ left: left(last), top: down(gap(id, last)) }}
+                  style={{ left: left(end(id)), top: down(gap(id, end(id))) }}
                 >
                   {name}
+                  {end(id) < last && ' out'}
                 </span>
                 {/* To the left of the stop, clear of the end labels on the right. */}
                 {stops(id).map((stop) => (
@@ -198,7 +202,8 @@ export function GapChart({ config, history, rival, onRival }: Props) {
                   <th scope="row">{lap}</th>
                   {pair.map(({ id }) => (
                     <td key={id}>
-                      {stops(id).includes(lap) && 'PIT '}+{gap(id, lap).toFixed(3)}
+                      {stops(id).includes(lap) && 'PIT '}
+                      {gap(id, lap) === undefined ? 'Out' : `+${gap(id, lap)?.toFixed(3)}`}
                     </td>
                   ))}
                 </tr>

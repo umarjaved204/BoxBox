@@ -189,3 +189,24 @@ test('the chart starts with the car ahead on the grid as the rival', () => {
   const html = showView({ config: pole, race: { ...base, history: [replay(pole, [], 0)] } })
   expect(html).toMatch(/<option value="2" selected="">Elin Stroud/)
 })
+
+// In this race, car 17 retires on lap 16 and the player on lap 30.
+const unlucky = { ...config, seed: 349 }
+const showUnlucky = (lap: number) =>
+  showView({ config: unlucky, race: { ...base, history: [replay(unlucky, [], lap)] } })
+
+test('a retired car is shown as out, at the bottom of the tower', () => {
+  const last = text(rows(showUnlucky(16)).at(-1) ?? '')
+  expect(last).toContain('|-|Oskar Nyberg|Copperline|, retired on lap 16|')
+  expect(last).toContain('|Out|-|-|')
+})
+
+test('when my car retires I can watch to the finish but not pit', () => {
+  const html = showUnlucky(30)
+  expect(html).toMatch(/role="alert"[^>]*>Your car retired on lap 30/)
+  expect(html).not.toContain('aria-label="Pit call"')
+  expect(disabled(html)).toEqual([])
+  const finish = showUnlucky(50)
+  expect(finish).toContain('Finished: you retired on lap 30')
+  expect(finish).not.toContain('penalty')
+})

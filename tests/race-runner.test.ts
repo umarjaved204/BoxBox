@@ -258,3 +258,20 @@ test('New race clears the call', () => {
   worker(1).reply()
   expect(runner.view().call).toBeUndefined()
 })
+
+test('a call armed while my car retires is not sent, and the race runs to the finish', () => {
+  const { runner, worker, lap } = onGrid({ ...config, seed: 349 })
+  for (let next = 1; next < 30; next++) {
+    runner.advance()
+    worker(0).reply()
+  }
+  runner.advance()
+  runner.setCall('hard') // For lap 31, but the car retires on lap 30.
+  worker(0).reply()
+  for (let next = 31; next <= 50; next++) {
+    runner.advance()
+    worker(0).reply()
+  }
+  expect(runner.view().race.error).toBeUndefined()
+  expect(lap()).toBe(50)
+})

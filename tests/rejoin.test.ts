@@ -22,3 +22,8 @@ test.each([
 ])('%s', (_, id, pitLoss, expected) => {
   expect(rejoin(cars, id, pitLoss)).toEqual(expected)
 })
+
+test('a retired car does not count as ahead', () => {
+  const withRetired = cars.map((car) => (car.id === 2 ? { ...car, retiredOnLap: 9 } : car))
+  expect(rejoin(withRetired, 1, 22)).toEqual({ position: 2, behind: 3 })
+})
