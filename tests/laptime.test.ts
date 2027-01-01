@@ -1,5 +1,6 @@
+import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
-import { lapTime } from '../src/engine/laptime'
+import { lapNoise, lapTime } from '../src/engine/laptime'
 import type { Driver, RaceConfig } from '../src/engine/types'
 
 const driver: Driver = {
@@ -23,12 +24,28 @@ const config: RaceConfig = {
   drivers: [driver],
 }
 
-// base 80 + driver 0.3 + compound + wear + fuel, worked out by hand.
+// base 80 + driver 0.3 + compound + wear + fuel, worked out by hand. Noise is checked separately below.
 test.each([
   ['first lap, new soft', 'soft', 0, 1, 82.188],
   ['mid race, worn medium', 'medium', 25, 30, 84.67],
   ['last lap has no fuel left', 'hard', 10, 60, 81.8],
 ] as const)('lap time: %s', (_, compound, tyreAge, lap, seconds) => {
   const time = lapTime(config, driver, { compound, tyreAge }, lap)
-  expect(time).toBeCloseTo(seconds, 10)
+  expect(time).toBeCloseTo(seconds + lapNoise(1, lap, 0), 10)
+})
+
+test('noise comes from the two keyed draws', () => {
+  // The two hashes are the fixed examples in rng.test.ts.
+  const expected = (1831583464 / 2 ** 32 + 1974362926 / 2 ** 32 - 1) * 0.4
+  expect(lapNoise(1, 1, 0)).toBeCloseTo(expected, 10)
+})
+
+test('noise stays within 0.4 s and repeats for the same inputs', () => {
+  fc.assert(
+    fc.property(fc.integer(), fc.integer(), fc.integer(), (seed, lap, car) => {
+      const noise = lapNoise(seed, lap, car)
+      expect(Math.abs(noise)).toBeLessThanOrEqual(0.4)
+      expect(lapNoise(seed, lap, car)).toBe(noise)
+    }),
+  )
 })
