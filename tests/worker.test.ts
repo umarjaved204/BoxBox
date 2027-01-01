@@ -5,7 +5,7 @@ import track from '../src/data/tracks/alder-park.json'
 import tyres from '../src/data/tyres.json'
 import { replay } from '../src/engine/replay'
 import type { Decision, RaceConfig } from '../src/engine/types'
-import { advanceRace, receiveReply, startRace, type RaceView } from '../src/ui/raceState'
+import { advanceRace, receiveReply, rewindRace, startRace, type RaceView } from '../src/ui/raceState'
 import type { FromRaceWorker, ToRaceWorker } from '../src/worker/messages'
 import { handleMessage, type LiveRace } from '../src/worker/race'
 import { deepFreeze } from './freeze'
@@ -182,4 +182,35 @@ test('rewinding and making the same calls gives the same race', async () => {
     }),
     { numRuns: 15 },
   )
+})
+
+test('after a rewind the page keeps the laps and calls up to it, and can carry on', () => {
+  const worker = fakeWorker()
+  const start = startRace(undefined, config)
+  let race = receiveReply(start.race, worker.send(start.message))
+  const run = (decisions: Decision[] = []) => {
+    const sent = advanceRace(race, decisions)
+    race = deepFreeze(receiveReply(sent.race, worker.send(sent.message)))
+  }
+  for (let lap = 1; lap <= 20; lap++) run(lap === 5 || lap === 16 ? [pit(lap)] : [])
+  const before = race
+  expect(race.calls).toEqual([pit(5), pit(16)])
+
+  const sent = rewindRace(race, 10)
+  expect(rewindRace(sent.race, 5).message).toBeUndefined() // One request at a time.
+  race = receiveReply(sent.race, worker.send(sent.message))
+  expect(race.history).toEqual(before.history.slice(0, 11))
+  expect(race.calls).toEqual([pit(5)])
+
+  run([pit(11)])
+  expect(race.history).toHaveLength(12)
+  expect(race.history.at(-1)?.cars).toEqual(replay(config, [pit(5), pit(11)], 11).cars)
+
+  // There is nothing to go back to at the current lap or later.
+  for (const lap of [11, 12]) expect(rewindRace(race, lap).message).toBeUndefined()
+
+  // A rejected call is forgotten.
+  run([pit(40)])
+  expect(race.error).toBeDefined()
+  expect(race.calls).toEqual([pit(5), pit(11)])
 })

@@ -13,7 +13,7 @@ import type { RaceView } from '../src/ui/raceState'
 import { chooseSeed } from '../src/ui/seed'
 
 const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
-const base: RaceView = { raceId: 1, lastRequestId: 1, waiting: false, history: [] }
+const base: RaceView = { raceId: 1, lastRequestId: 1, waiting: false, history: [], calls: [] }
 
 const noop = () => {}
 const showView = (view: Partial<RunnerView>) =>
