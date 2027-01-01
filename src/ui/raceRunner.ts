@@ -1,6 +1,16 @@
 import type { Compound, Decision, RaceConfig } from '../engine/types'
 import type { FromRaceWorker } from '../worker/messages'
-import { advanceRace, canRun, crashRace, nextPitLap, nextSafetyCarLap, receiveReply, startRace, type RaceView } from './raceState'
+import {
+  advanceRace,
+  canRun,
+  crashRace,
+  nextPitLap,
+  nextSafetyCarLap,
+  receiveReply,
+  rewindRace,
+  startRace,
+  type RaceView,
+} from './raceState'
 
 export const SPEEDS = [1, 2, 4] as const
 export type Speed = (typeof SPEEDS)[number]
@@ -80,6 +90,14 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     worker?.postMessage(message)
   }
 
+  /** Pauses and goes back to the end of an earlier lap. */
+  function rewind(toLap: number) {
+    const { race, message } = rewindRace(view.race, toLap)
+    if (!message) return
+    update({ race, playing: false, call: undefined, safetyCarCall: false })
+    worker?.postMessage(message)
+  }
+
   return {
     view: () => view,
     subscribe(listener: () => void) {
@@ -91,6 +109,7 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     start,
     stop,
     advance,
+    rewind,
     setPlaying: (playing: boolean) => update({ playing }),
     setCall(compound?: Compound) {
       if (nextPitLap(view.race, view.config) !== undefined) update({ call: compound })
