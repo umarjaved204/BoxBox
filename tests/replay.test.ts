@@ -7,6 +7,7 @@ import { replay } from '../src/engine/replay'
 import { createRace, step } from '../src/engine/step'
 import type { Compound, Decision, RaceConfig } from '../src/engine/types'
 import { deepFreeze } from './freeze'
+import { possibleCalls } from './possible-calls'
 
 // Frozen, so any write to the config or a log throws.
 const config: RaceConfig = deepFreeze(
@@ -90,8 +91,9 @@ test('the same input gives the same race, in any log order', async () => {
     fc.tuple(fc.constant(log), fc.shuffledSubarray(log, { minLength: log.length })),
   )
   await fc.assert(
-    fc.property(seeds, shuffledPair, (seed, [log, shuffled]) => {
+    fc.property(seeds, shuffledPair, (seed, pair) => {
       const race = deepFreeze({ ...config, seed })
+      const [log, shuffled] = [possibleCalls(race, pair[0]), possibleCalls(race, pair[1])]
       const finish = replay(race, deepFreeze(log), 50)
       expect(replay(structuredClone(race), structuredClone(log), 50)).toEqual(finish)
       expect(replay(race, deepFreeze(shuffled), 50)).toEqual(finish)
@@ -102,9 +104,9 @@ test('the same input gives the same race, in any log order', async () => {
 
 test('replaying to lap N and stepping once equals replaying to N+1', async () => {
   await fc.assert(
-    fc.property(seeds, calls, fc.integer({ min: 0, max: 49 }), (seed, log, lap) => {
+    fc.property(seeds, calls, fc.integer({ min: 0, max: 49 }), (seed, anyLog, lap) => {
       const race = deepFreeze({ ...config, seed })
-      deepFreeze(log)
+      const log = deepFreeze(possibleCalls(race, anyLog))
       const state = deepFreeze(replay(race, log, lap))
       const next = log.filter((call) => call.lap === lap + 1)
       expect(step(state, next)).toEqual(replay(race, log, lap + 1))

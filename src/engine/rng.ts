@@ -1,7 +1,7 @@
 import type { CarId } from './types'
 
 // Add new purposes with new numbers. Changing a number changes every saved race.
-const PURPOSES = { noiseA: 1, noiseB: 2, overtake: 3 } as const
+const PURPOSES = { noiseA: 1, noiseB: 2, overtake: 3, retire: 4 } as const
 
 export type Purpose = keyof typeof PURPOSES
 

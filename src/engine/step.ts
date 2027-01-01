@@ -2,10 +2,12 @@ import { lapTime } from './laptime'
 import { rivalStop } from './rivals'
 import { random } from './rng'
 import { applyTraffic, MIN_GAP } from './traffic'
-import type { CarId, Compound, Decision, RaceConfig, RaceState } from './types'
+import type { CarId, CarState, Compound, Decision, RaceConfig, RaceState } from './types'
 
 /** Seconds added at the finish to a car that used only one compound. */
 export const COMPOUND_PENALTY = 30
+/** Chance that a car retires, per lap. */
+const RETIRE_CHANCE = 0.0008
 
 /** Builds the grid. Throws if the race settings are invalid. */
 export function createRace(config: RaceConfig): RaceState {
@@ -52,12 +54,15 @@ export function checkPitCall(config: RaceConfig, call: Decision): void {
 }
 
 /** The compound the player pits for this lap, if any. Throws if the call is not allowed. */
-function pitCall(config: RaceConfig, decisions: Decision[], lap: number): Compound | undefined {
+function pitCall({ config, cars }: RaceState, decisions: Decision[], lap: number): Compound | undefined {
   const [call, extra] = decisions
   if (!call) return undefined
   if (extra) throw new Error(`Only one pit call is allowed on lap ${lap}`)
   if (call.lap !== lap) throw new Error(`Pit call is for lap ${call.lap}, but this is lap ${lap}`)
   checkPitCall(config, call)
+  if (cars.some((car) => car.id === config.playerCar && car.retiredOnLap)) {
+    throw new Error(`Car ${config.playerCar} has retired`)
+  }
   return call.compound
 }
 
@@ -66,10 +71,17 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
   const { config } = state
   const lap = state.lap + 1
   if (lap > config.track.laps) throw new Error('The race has finished')
-  const playerStop = pitCall(config, decisions, lap)
+  const playerStop = pitCall(state, decisions, lap)
   const stops = new Map<CarId, Compound | undefined>()
 
-  const clean = state.cars.map((car) => {
+  const retires = (car: CarState) => random(config.seed, lap, car.id, 'retire') < RETIRE_CHANCE
+  const started = state.cars.filter((car) => !car.retiredOnLap)
+  const retired = [
+    ...started.filter(retires).map((car) => ({ ...car, retiredOnLap: lap })),
+    ...state.cars.filter((car) => car.retiredOnLap),
+  ]
+
+  const clean = started.filter((car) => !retires(car)).map((car) => {
     const driver = config.drivers.find((driver) => driver.id === car.id)
     if (!driver) throw new Error(`Car ${car.id} has no driver`)
     stops.set(car.id, car.id === config.playerCar ? playerStop : rivalStop(state, car, driver))
@@ -102,5 +114,5 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
 
   // The sort is stable, so a tie goes to the car that was ahead after traffic.
   cars.sort((a, b) => a.totalTime - b.totalTime)
-  return { config, lap, cars }
+  return { config, lap, cars: [...cars, ...retired] }
 }

@@ -5,20 +5,6 @@ exports[`a saved race never changes 1`] = `
   "cars": [
     {
       "compound": "hard",
-      "id": 1,
-      "lastLapTime": 92.02027113145216,
-      "pitLaps": [
-        15,
-      ],
-      "totalTime": 4622.857781153769,
-      "tyreAge": 35,
-      "usedCompounds": [
-        "soft",
-        "hard",
-      ],
-    },
-    {
-      "compound": "hard",
       "id": 3,
       "lastLapTime": 92.0750988394022,
       "pitLaps": [
@@ -284,6 +270,21 @@ exports[`a saved race never changes 1`] = `
       "usedCompounds": [
         "hard",
         "soft",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 1,
+      "lastLapTime": 91.90899652567133,
+      "pitLaps": [
+        15,
+      ],
+      "retiredOnLap": 18,
+      "totalTime": 1585.0445100824682,
+      "tyreAge": 2,
+      "usedCompounds": [
+        "soft",
+        "hard",
       ],
     },
   ],

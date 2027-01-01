@@ -51,13 +51,15 @@ export interface CarState {
   tyreAge: number
   usedCompounds: Compound[]
   pitLaps: number[]
+  /** The lap it retired on and did not complete. Missing while the car is running. */
+  retiredOnLap?: number
 }
 
 export interface RaceState {
   config: RaceConfig
   /** Laps completed. 0 is the grid. */
   lap: number
-  /** In running order. */
+  /** In running order, then retired cars, latest first. */
   cars: CarState[]
 }
 
