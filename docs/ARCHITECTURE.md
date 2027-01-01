@@ -169,13 +169,15 @@ The engine uses only `Math.min`, `Math.max` and `Math.imul`, because the last di
 
 ## Decision log, replay and rewind
 
-The log is a list of player decisions sorted by lap. Rival stops are not logged, because the engine recalculates them.
+The log is a list of player decisions, at most one pit call per lap. Its order does not matter. Rival stops are not logged, because the engine recalculates them.
 
-- **Replay:** `replay(config, log, toLap)` starts from the grid and calls `step` once per lap.
+- **Replay:** `replay(config, log, toLap)` starts from the grid and calls `step` once per lap. It checks the whole log first, including calls after `toLap`, and throws if any call is invalid. Valid calls after `toLap` are not used. `toLap` must be a whole number from 0 to the race length.
 - **Rewind to lap N:** drop log entries after lap N, then replay to N.
 - **Compare:** replay two logs with the same config.
 
 A rewind recalculates from the grid instead of loading snapshots.
+
+`tests/saved-race.test.ts` compares one full race with a saved result. If it fails, find the rule or value that changed. Update the saved result only when that change was intended.
 
 ### What makes a comparison fair
 
@@ -255,7 +257,7 @@ One Cloudflare Worker serves the site and the API, with a D1 database. Guests ca
 
 ### Limits
 
-- A free Worker request gets 10 ms of CPU time, and one replay has to fit. A rough stand-in for a 70-lap replay took 6.6 ms on its first run and 0.7 ms once warm, on a laptop. Milestone 2.6 times the real engine, and 6.4 measures it on Cloudflare.
+- A free Worker request gets 10 ms of CPU time, and one replay has to fit. On a laptop, a 70-lap replay took about 12 to 17 ms on its first run in a new process and 1.2 ms once warm, so the first run may not fit (decision 18). Milestone 6.4 measures it on Cloudflare.
 - Free daily limits are 100,000 Worker requests, 5 million D1 rows read and 100,000 rows written. Static files do not count.
 - The challenge seed is public and the engine runs in the browser, so players can rewind or search for the best plan. The leaderboard proves a result is possible, not that it was a first attempt.
 

@@ -58,7 +58,17 @@ Settle this before the lap time model in 2.2. JavaScript lets engines approximat
 Proposal: use only `+ - * /`, comparisons, `Math.min`, `Math.max` and the integer operations in the random hash, write squares as `x * x`, and enforce it with lint. The current formulas need nothing else.
 
 ## 18. Open: a replay may not fit the free CPU limit
-Measure this in 2.5, on Cloudflare in 6.4, and settle it before leaderboards in 6.5. A free Worker request gets 10 ms of CPU time. A rough stand-in for a 70-lap replay took 6.6 ms on its first run on a laptop, and the real engine does more work.
+Measure this on Cloudflare in 6.4, and settle it before leaderboards in 6.5. A free Worker request gets 10 ms of CPU time.
+
+Measured in 2.6: a 70-lap replay with 20 cars and two player stops, in 40 new Node 24 processes on a laptop (Intel i5-1235U).
+
+| Run in the process | Median | 95th percentile |
+|---|---|---|
+| First | 16.6 ms | 29.1 ms |
+| Second | 5.4 ms | 9.6 ms |
+| After 300 runs | 1.2 ms | 1.6 ms |
+
+A second set of 20 first runs had a median of 12.1 ms, so first runs vary a lot. The cost is mostly code running for the first time: no single part stands out, and removing the rivals or traffic only brought the median to just under 10 ms. Cloudflare may behave differently, because a Worker can stay warm between requests. CI does not enforce a time.
 
 Proposal: speed up the engine first. If that is not enough, split a replay over several requests and save the race state between them. The paid plan has a higher limit but breaks the $0 budget.
 
