@@ -13,6 +13,9 @@ const examples: [seed: number, lap: number, car: number, purpose: Purpose, hash:
   [1, 1, 0, 'overtake', 3293055861],
   [-5, 78, -1, 'overtake', 2759778918],
   [1, 1, 0, 'retire', 4242080171],
+  [1, 1, 0, 'retireSafetyCar', 1562976046],
+  [1, 1, -1, 'incident', 4200296597],
+  [1, 1, -1, 'safetyCarEnd', 2058539785],
 ]
 
 test.each(examples)('random(%i, %i, %i, %s) never changes', (seed, lap, car, purpose, hash) => {

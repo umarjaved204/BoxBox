@@ -14,7 +14,7 @@ const driver: Driver = {
 const config: RaceConfig = {
   seed: 1,
   playerCar: 1,
-  track: { id: 'test', name: 'Test', laps: 50, basePace: 90, wearFactor: 1, pitLoss: 22 },
+  track: { id: 'test', name: 'Test', laps: 50, basePace: 90, wearFactor: 1, pitLoss: 22, safetyCarPitLoss: 12 },
   tyres: {
     soft: { offset: 0, linear: 0.09, cliff: 14 },
     medium: { offset: 0.5, linear: 0.055, cliff: 23 },
@@ -38,6 +38,7 @@ function decide(lap: number, car: Partial<CarState>, { laps = 50, others = [] as
   const state: RaceState = {
     config: { ...config, track: { ...config.track, laps } },
     lap: lap - 1,
+    safetyCar: null,
     cars: [{ ...rival, ...car }, ...others],
   }
   return rivalStop(state, { ...rival, ...car }, driver)

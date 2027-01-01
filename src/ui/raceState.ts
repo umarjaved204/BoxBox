@@ -44,8 +44,8 @@ export function receiveReply(race: RaceView, reply: FromRaceWorker): RaceView {
   const current = race.waiting && reply.raceId === race.raceId && reply.requestId === race.lastRequestId
   if (!current) return race
   if (reply.type === 'error') return { ...race, waiting: false, error: reply.message }
-  const { lap, cars } = reply
-  return { ...race, waiting: false, error: undefined, history: [...race.history, { lap, cars }] }
+  const { lap, cars, safetyCar } = reply
+  return { ...race, waiting: false, error: undefined, history: [...race.history, { lap, cars, safetyCar }] }
 }
 
 /** After a crash no reply will come, so the race stays waiting and only a new race can follow. */

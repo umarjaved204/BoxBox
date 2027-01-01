@@ -1,4 +1,4 @@
-import type { CarState, Decision, RaceConfig } from '../engine/types'
+import type { Decision, RaceConfig, RaceState } from '../engine/types'
 
 /** Every reply repeats the IDs of its request, so the UI can ignore one that is out of date. */
 interface Ids {
@@ -12,4 +12,4 @@ export type ToRaceWorker = Ids &
 
 /** `lap` answers both requests. After a start, it is the grid at lap 0. */
 export type FromRaceWorker = Ids &
-  ({ type: 'lap'; lap: number; cars: CarState[] } | { type: 'error'; message: string })
+  (({ type: 'lap' } & Omit<RaceState, 'config'>) | { type: 'error'; message: string })

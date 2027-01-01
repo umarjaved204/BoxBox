@@ -6,12 +6,12 @@ exports[`a saved race never changes 1`] = `
     {
       "compound": "hard",
       "id": 3,
-      "lastLapTime": 92.0750988394022,
+      "lastLapTime": 91.9525988394022,
       "pitLaps": [
-        16,
+        18,
       ],
-      "totalTime": 4625.077576798909,
-      "tyreAge": 34,
+      "totalTime": 4914.077299377733,
+      "tyreAge": 30.5,
       "usedCompounds": [
         "soft",
         "hard",
@@ -20,12 +20,26 @@ exports[`a saved race never changes 1`] = `
     {
       "compound": "hard",
       "id": 2,
-      "lastLapTime": 91.91027839887886,
+      "lastLapTime": 91.75277839887886,
       "pitLaps": [
-        15,
+        18,
       ],
-      "totalTime": 4627.4947420811095,
-      "tyreAge": 35,
+      "totalTime": 4917.899191336591,
+      "tyreAge": 30.5,
+      "usedCompounds": [
+        "medium",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 10,
+      "lastLapTime": 92.69234032625332,
+      "pitLaps": [
+        19,
+      ],
+      "totalTime": 4924.580889494899,
+      "tyreAge": 30,
       "usedCompounds": [
         "medium",
         "hard",
@@ -34,12 +48,12 @@ exports[`a saved race never changes 1`] = `
     {
       "compound": "hard",
       "id": 4,
-      "lastLapTime": 92.35640969788655,
+      "lastLapTime": 92.69234032625354,
       "pitLaps": [
-        15,
+        18,
       ],
-      "totalTime": 4634.061328963841,
-      "tyreAge": 35,
+      "totalTime": 4924.980889494898,
+      "tyreAge": 30.5,
       "usedCompounds": [
         "soft",
         "hard",
@@ -48,12 +62,12 @@ exports[`a saved race never changes 1`] = `
     {
       "compound": "hard",
       "id": 6,
-      "lastLapTime": 92.3757007656619,
+      "lastLapTime": 92.1982007656619,
       "pitLaps": [
-        14,
+        17,
       ],
-      "totalTime": 4639.292484972215,
-      "tyreAge": 36,
+      "totalTime": 4925.729651826784,
+      "tyreAge": 31.5,
       "usedCompounds": [
         "soft",
         "hard",
@@ -61,13 +75,69 @@ exports[`a saved race never changes 1`] = `
     },
     {
       "compound": "hard",
-      "id": 7,
-      "lastLapTime": 92.01958801586181,
+      "id": 12,
+      "lastLapTime": 92.76293740758672,
       "pitLaps": [
-        26,
+        19,
       ],
-      "totalTime": 4643.313884199895,
-      "tyreAge": 24,
+      "totalTime": 4931.177147921749,
+      "tyreAge": 30,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 9,
+      "lastLapTime": 92.39068834660611,
+      "pitLaps": [
+        16,
+      ],
+      "totalTime": 4931.577147921748,
+      "tyreAge": 32.5,
+      "usedCompounds": [
+        "soft",
+        "hard",
+      ],
+    },
+    {
+      "compound": "soft",
+      "id": 7,
+      "lastLapTime": 92.6245880158618,
+      "pitLaps": [
+        30,
+      ],
+      "totalTime": 4932.71625018587,
+      "tyreAge": 20,
+      "usedCompounds": [
+        "medium",
+        "soft",
+      ],
+    },
+    {
+      "compound": "soft",
+      "id": 8,
+      "lastLapTime": 92.63335657004268,
+      "pitLaps": [
+        31,
+      ],
+      "totalTime": 4933.12501874005,
+      "tyreAge": 19,
+      "usedCompounds": [
+        "hard",
+        "soft",
+      ],
+    },
+    {
+      "compound": "hard",
+      "id": 11,
+      "lastLapTime": 92.63239704929292,
+      "pitLaps": [
+        18,
+      ],
+      "totalTime": 4934.2838848035,
+      "tyreAge": 30.5,
       "usedCompounds": [
         "medium",
         "hard",
@@ -81,7 +151,7 @@ exports[`a saved race never changes 1`] = `
         16,
         36,
       ],
-      "totalTime": 4645.492372599747,
+      "totalTime": 4935.378798694344,
       "tyreAge": 14,
       "usedCompounds": [
         "medium",
@@ -90,83 +160,27 @@ exports[`a saved race never changes 1`] = `
     },
     {
       "compound": "medium",
-      "id": 8,
-      "lastLapTime": 94.17835657004268,
+      "id": 13,
+      "lastLapTime": 93.71849765090272,
       "pitLaps": [
         18,
       ],
-      "totalTime": 4651.693873294779,
-      "tyreAge": 32,
+      "totalTime": 4941.188764765277,
+      "tyreAge": 30.5,
       "usedCompounds": [
         "hard",
         "medium",
-      ],
-    },
-    {
-      "compound": "hard",
-      "id": 9,
-      "lastLapTime": 92.51847332607954,
-      "pitLaps": [
-        13,
-      ],
-      "totalTime": 4658.14334400978,
-      "tyreAge": 37,
-      "usedCompounds": [
-        "soft",
-        "hard",
-      ],
-    },
-    {
-      "compound": "hard",
-      "id": 10,
-      "lastLapTime": 92.76234032625331,
-      "pitLaps": [
-        18,
-      ],
-      "totalTime": 4663.180145290438,
-      "tyreAge": 32,
-      "usedCompounds": [
-        "medium",
-        "hard",
-      ],
-    },
-    {
-      "compound": "hard",
-      "id": 12,
-      "lastLapTime": 92.86793740758672,
-      "pitLaps": [
-        17,
-      ],
-      "totalTime": 4666.343042166923,
-      "tyreAge": 33,
-      "usedCompounds": [
-        "soft",
-        "hard",
-      ],
-    },
-    {
-      "compound": "hard",
-      "id": 11,
-      "lastLapTime": 92.76401295349024,
-      "pitLaps": [
-        21,
-      ],
-      "totalTime": 4666.743042166922,
-      "tyreAge": 29,
-      "usedCompounds": [
-        "medium",
-        "hard",
       ],
     },
     {
       "compound": "hard",
       "id": 14,
-      "lastLapTime": 92.74177396252708,
+      "lastLapTime": 92.30056256914511,
       "pitLaps": [
-        20,
+        18,
       ],
-      "totalTime": 4667.143042166922,
-      "tyreAge": 30,
+      "totalTime": 4943.5913877671555,
+      "tyreAge": 30.5,
       "usedCompounds": [
         "medium",
         "hard",
@@ -175,12 +189,12 @@ exports[`a saved race never changes 1`] = `
     {
       "compound": "hard",
       "id": 15,
-      "lastLapTime": 92.90652707833797,
+      "lastLapTime": 92.72902707833796,
       "pitLaps": [
-        14,
+        17,
       ],
-      "totalTime": 4673.684223049561,
-      "tyreAge": 36,
+      "totalTime": 4946.798307658095,
+      "tyreAge": 31.5,
       "usedCompounds": [
         "soft",
         "hard",
@@ -189,40 +203,40 @@ exports[`a saved race never changes 1`] = `
     {
       "compound": "hard",
       "id": 18,
-      "lastLapTime": 92.99631283182651,
+      "lastLapTime": 92.75881283182652,
       "pitLaps": [
-        13,
+        16,
       ],
-      "totalTime": 4681.5095700259135,
-      "tyreAge": 37,
+      "totalTime": 4950.195157153901,
+      "tyreAge": 32.5,
       "usedCompounds": [
         "soft",
         "hard",
       ],
     },
     {
-      "compound": "hard",
+      "compound": "soft",
       "id": 16,
-      "lastLapTime": 92.9963128318268,
+      "lastLapTime": 93.22509733460844,
       "pitLaps": [
-        26,
+        30,
       ],
-      "totalTime": 4681.909570025913,
-      "tyreAge": 24,
+      "totalTime": 4951.077977468349,
+      "tyreAge": 20,
       "usedCompounds": [
         "medium",
-        "hard",
+        "soft",
       ],
     },
     {
       "compound": "soft",
       "id": 17,
-      "lastLapTime": 92.9963128318268,
+      "lastLapTime": 93.09971964675879,
       "pitLaps": [
-        36,
+        30,
       ],
-      "totalTime": 4682.309570025913,
-      "tyreAge": 14,
+      "totalTime": 4951.477977468348,
+      "tyreAge": 20,
       "usedCompounds": [
         "hard",
         "soft",
@@ -230,43 +244,27 @@ exports[`a saved race never changes 1`] = `
     },
     {
       "compound": "soft",
-      "id": 13,
-      "lastLapTime": 92.9963128318268,
+      "id": 19,
+      "lastLapTime": 93.77351909713819,
       "pitLaps": [
-        15,
-        39,
+        29,
       ],
-      "totalTime": 4682.709570025912,
-      "tyreAge": 11,
+      "totalTime": 4954.799817370582,
+      "tyreAge": 21,
       "usedCompounds": [
-        "hard",
         "medium",
         "soft",
-      ],
-    },
-    {
-      "compound": "hard",
-      "id": 19,
-      "lastLapTime": 92.8935190971382,
-      "pitLaps": [
-        25,
-      ],
-      "totalTime": 4686.974506212958,
-      "tyreAge": 25,
-      "usedCompounds": [
-        "medium",
-        "hard",
       ],
     },
     {
       "compound": "soft",
       "id": 20,
-      "lastLapTime": 93.05588147424162,
+      "lastLapTime": 92.61588147424162,
       "pitLaps": [
-        33,
+        37,
       ],
-      "totalTime": 4688.1142244053635,
-      "tyreAge": 17,
+      "totalTime": 4959.820904693598,
+      "tyreAge": 13,
       "usedCompounds": [
         "hard",
         "soft",
@@ -275,13 +273,13 @@ exports[`a saved race never changes 1`] = `
     {
       "compound": "hard",
       "id": 1,
-      "lastLapTime": 91.90899652567133,
+      "lastLapTime": 114.28899652567134,
       "pitLaps": [
-        15,
+        17,
       ],
       "retiredOnLap": 18,
-      "totalTime": 1585.0445100824682,
-      "tyreAge": 2,
+      "totalTime": 1774.4079529537412,
+      "tyreAge": 0,
       "usedCompounds": [
         "soft",
         "hard",

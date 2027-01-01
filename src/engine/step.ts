@@ -1,6 +1,7 @@
 import { lapTime } from './laptime'
 import { rivalStop } from './rivals'
-import { random } from './rng'
+import { random, WHOLE_LAP, type Purpose } from './rng'
+import { followSafetyCar, nextSafetyCar, pitLoss, SAFETY_CAR_WEAR } from './safetycar'
 import { applyTraffic, MIN_GAP } from './traffic'
 import type { CarId, CarState, Compound, Decision, RaceConfig, RaceState } from './types'
 
@@ -8,6 +9,10 @@ import type { CarId, CarState, Compound, Decision, RaceConfig, RaceState } from 
 export const COMPOUND_PENALTY = 30
 /** Chance that a car retires, per lap. */
 const RETIRE_CHANCE = 0.0008
+/** Chance that a retirement brings out the safety car. */
+const RETIRE_SAFETY_CAR_CHANCE = 0.5
+/** Chance of any other incident that brings out the safety car, per lap. */
+const INCIDENT_CHANCE = 0.005
 
 /** Builds the grid. Throws if the race settings are invalid. */
 export function createRace(config: RaceConfig): RaceState {
@@ -34,6 +39,7 @@ export function createRace(config: RaceConfig): RaceState {
       usedCompounds: [driver.startCompound],
       pitLaps: [],
     })),
+    safetyCar: null,
   }
 }
 
@@ -68,16 +74,18 @@ function pitCall({ config, cars }: RaceState, decisions: Decision[], lap: number
 
 /** Runs one lap and returns the new state. `decisions` are the player's calls for that lap. */
 export function step(state: RaceState, decisions: Decision[]): RaceState {
-  const { config } = state
+  const { config, safetyCar } = state
   const lap = state.lap + 1
   if (lap > config.track.laps) throw new Error('The race has finished')
   const playerStop = pitCall(state, decisions, lap)
   const stops = new Map<CarId, Compound | undefined>()
 
-  const retires = (car: CarState) => random(config.seed, lap, car.id, 'retire') < RETIRE_CHANCE
+  const draw = (car: CarId, purpose: Purpose) => random(config.seed, lap, car, purpose)
+  const retires = (car: CarState) => draw(car.id, 'retire') < RETIRE_CHANCE
   const started = state.cars.filter((car) => !car.retiredOnLap)
+  const retiring = started.filter(retires)
   const retired = [
-    ...started.filter(retires).map((car) => ({ ...car, retiredOnLap: lap })),
+    ...retiring.map((car) => ({ ...car, retiredOnLap: lap })),
     ...state.cars.filter((car) => car.retiredOnLap),
   ]
 
@@ -87,12 +95,14 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
     stops.set(car.id, car.id === config.playerCar ? playerStop : rivalStop(state, car, driver))
     return { car, cleanTime: lapTime(config, driver, car, lap) }
   })
-  const runners = applyTraffic(clean, (car) => random(config.seed, lap, car, 'overtake'))
+  const runners = safetyCar
+    ? followSafetyCar(clean, config.track, safetyCar)
+    : applyTraffic(clean, (car) => draw(car, 'overtake'))
 
   const cars = runners.map(({ car, lapTime: time }) => {
     const newCompound = stops.get(car.id)
     if (newCompound) {
-      const lastLapTime = time + config.track.pitLoss
+      const lastLapTime = time + pitLoss(state)
       return {
         ...car,
         totalTime: car.totalTime + lastLapTime,
@@ -103,7 +113,8 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
         pitLaps: [...car.pitLaps, lap],
       }
     }
-    return { ...car, totalTime: car.totalTime + time, lastLapTime: time, tyreAge: car.tyreAge + 1 }
+    const tyreAge = car.tyreAge + (safetyCar ? SAFETY_CAR_WEAR : 1)
+    return { ...car, totalTime: car.totalTime + time, lastLapTime: time, tyreAge }
   })
 
   if (lap === config.track.laps) {
@@ -114,5 +125,14 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
 
   // The sort is stable, so a tie goes to the car that was ahead after traffic.
   cars.sort((a, b) => a.totalTime - b.totalTime)
-  return { config, lap, cars: [...cars, ...retired] }
+
+  const triggered =
+    draw(WHOLE_LAP, 'incident') < INCIDENT_CHANCE ||
+    retiring.some((car) => draw(car.id, 'retireSafetyCar') < RETIRE_SAFETY_CAR_CHANCE)
+  return {
+    config,
+    lap,
+    cars: [...cars, ...retired],
+    safetyCar: nextSafetyCar(safetyCar, triggered, draw(WHOLE_LAP, 'safetyCarEnd')),
+  }
 }

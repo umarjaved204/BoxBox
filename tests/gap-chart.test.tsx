@@ -8,7 +8,7 @@ import type { CarId, Decision, RaceConfig, RaceState } from '../src/engine/types
 import { GapChart } from '../src/ui/GapChart'
 import { gapScale, gapsToLeader, lapSummary } from '../src/ui/gaps'
 
-const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
+const config: RaceConfig = { seed: 9, playerCar: 11, track, tyres, drivers }
 const pit = (lap: number): Decision => ({ lap, type: 'pit', compound: 'hard' })
 
 function race(laps: number, log: Decision[] = [], raceConfig = config): RaceState[] {

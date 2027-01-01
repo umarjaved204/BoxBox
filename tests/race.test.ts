@@ -82,18 +82,20 @@ test('every lap keeps all the cars, sorted by total time with retired cars last'
 test('cars are at least 0.4 s apart on the grid and before pit loss on every lap', async () => {
   await fc.assert(
     fc.property(seed, log, (seed, log) => {
-      for (const { lap, cars } of runRace(structuredClone({ ...config, seed }), log)) {
+      const history = runRace(structuredClone({ ...config, seed }), log)
+      history.forEach(({ lap, cars }, index) => {
+        const stopCost = history[index - 1]?.safetyCar ? track.safetyCarPitLoss : track.pitLoss
         const times = cars
           .filter((car) => !car.retiredOnLap)
           .map((car) => {
-            const pitLoss = car.pitLaps.includes(lap) ? track.pitLoss : 0
+            const pitLoss = car.pitLaps.includes(lap) ? stopCost : 0
             const penalty = lap === track.laps && car.usedCompounds.length < 2 ? 30 : 0
             return car.totalTime - pitLoss - penalty
           })
           .sort((a, b) => a - b)
         const gaps = times.slice(1).map((time, index) => time - (times[index] ?? NaN))
         expect(Math.min(...gaps)).toBeGreaterThanOrEqual(0.4 - 1e-8)
-      }
+      })
     }),
     { numRuns: 30 },
   )
