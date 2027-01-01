@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 2.1 done.
-**Next:** 2.2
+**Now:** 2.2 done.
+**Next:** 2.3
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -18,7 +18,7 @@ Done when: a push runs all checks and the live URL loads.
 
 ## Stage 2: race engine, no UI
 - [x] 2.1 Seeded random numbers and types
-- [ ] 2.2 Lap time, fuel, tyre wear, track config
+- [x] 2.2 Lap time, fuel, tyre wear, track config
 - [ ] 2.3 Pit stops, running order, gaps
 - [ ] 2.4 Traffic and overtaking
 - [ ] 2.5 Rival pit strategy (added to the original plan)
