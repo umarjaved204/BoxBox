@@ -1,17 +1,13 @@
 import { expect, test } from 'vitest'
 import track from '../src/data/tracks/alder-park.json'
 import tyres from '../src/data/tyres.json'
-import { tyreWear } from '../src/engine/tyres'
+import { stintTime } from '../src/engine/tyres'
 import type { Compound } from '../src/engine/types'
 
 const compounds: Compound[] = ['soft', 'medium', 'hard']
 
 function stint(compound: Compound, laps: number): number {
-  let time = 0
-  for (let age = 0; age < laps; age++) {
-    time += tyres[compound].offset + tyreWear(tyres[compound], age, track.wearFactor)
-  }
-  return time
+  return stintTime(tyres[compound], 0, laps, track.wearFactor)
 }
 
 /** Best tyre time plus pit cost over every stop lap. No traffic or noise. */
@@ -67,9 +63,6 @@ test.each<[seconds: number, stints: [Compound, laps: number][]]>([
   [83.06, [['soft', 16], ['soft', 16], ['medium', 18]]],
 ])('tyre and pit time is %f s for %j', (seconds, stints) => {
   let time = 22 * (stints.length - 1)
-  for (const [compound, laps] of stints) {
-    const tyre = reference[compound]
-    for (let age = 0; age < laps; age++) time += tyre.offset + tyreWear(tyre, age, 1)
-  }
+  for (const [compound, laps] of stints) time += stintTime(reference[compound], 0, laps, 1)
   expect(Math.abs(time - seconds)).toBeLessThanOrEqual(0.01)
 })
