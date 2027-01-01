@@ -51,3 +51,25 @@ test('the best two-stop is about 4 s slower than the best one-stop', () => {
   expect(difference).toBeGreaterThan(3.5)
   expect(difference).toBeLessThan(4.5)
 })
+
+// Checks the wear formula, not the game data, so it keeps its own inputs:
+// wear factor 1 and 22 s per stop. Never tune src/data to match it.
+const reference = {
+  soft: { offset: 0, linear: 0.09, cliff: 14 },
+  medium: { offset: 0.5, linear: 0.055, cliff: 23 },
+  hard: { offset: 0.8, linear: 0.035, cliff: 34 },
+}
+
+test.each<[seconds: number, stints: [Compound, laps: number][]]>([
+  [79.01, [['soft', 18], ['hard', 32]]],
+  [80.65, [['soft', 21], ['medium', 29]]],
+  [81.3, [['medium', 23], ['hard', 27]]],
+  [83.06, [['soft', 16], ['soft', 16], ['medium', 18]]],
+])('tyre and pit time is %f s for %j', (seconds, stints) => {
+  let time = 22 * (stints.length - 1)
+  for (const [compound, laps] of stints) {
+    const tyre = reference[compound]
+    for (let age = 0; age < laps; age++) time += tyre.offset + tyreWear(tyre, age, 1)
+  }
+  expect(Math.abs(time - seconds)).toBeLessThanOrEqual(0.01)
+})
