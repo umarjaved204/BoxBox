@@ -1,9 +1,133 @@
-import { renderToString } from 'react-dom/server'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
+import { drivers } from '../src/data/drivers'
+import track from '../src/data/tracks/alder-park.json'
+import tyres from '../src/data/tyres.json'
+import { replay } from '../src/engine/replay'
+import type { Decision, RaceConfig } from '../src/engine/types'
 import { App } from '../src/ui/App'
+import { gapText, lapTimeText } from '../src/ui/format'
+import { PitWall } from '../src/ui/PitWall'
+import type { RaceView } from '../src/ui/raceState'
+import { chooseSeed } from '../src/ui/seed'
 
-test('the app shows its name and says it is unofficial', () => {
-  const html = renderToString(<App />)
+const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
+const base: RaceView = { raceId: 1, lastRequestId: 1, waiting: false, history: [] }
+
+const show = (race: Partial<RaceView>) =>
+  renderToStaticMarkup(<PitWall config={config} race={{ ...base, ...race }} onNextLap={() => {}} />)
+const showLap = (lap: number, log: Decision[] = []) => show({ history: [replay(config, log, lap)] })
+const rows = (html: string) => html.split('<tr').slice(2)
+const text = (html: string) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
+
+test('the app shows its name, says it is unofficial and shows the seed from the address', () => {
+  const html = renderToStaticMarkup(<App search="?seed=4242" />)
   expect(html).toContain('BoxBox')
   expect(html).toContain('Unofficial')
+  expect(html).toContain('>4242<')
+  expect(html).not.toContain('role="alert"')
+})
+
+test('a bad seed in the address shows a message', () => {
+  const html = renderToStaticMarkup(<App search="?seed=abc" />)
+  expect(html).toMatch(/role="alert".*not valid.*random/)
+})
+
+test.each([
+  ['0', 0],
+  ['42', 42],
+  ['-7', -7],
+  ['2147483647', 2147483647],
+  ['-2147483648', -2147483648],
+])('seed %s is used as it is', (value, seed) => {
+  expect(chooseSeed(`?seed=${value}`)).toEqual({ seed })
+})
+
+test.each(['', 'abc', '1.5', '1e3', '0x10', '%201', '2147483648', '-2147483649', '99999999999999999999'])(
+  'seed "%s" is refused and a valid random one is used',
+  (value) => {
+    const { seed, problem } = chooseSeed(`?seed=${value}`)
+    expect(problem).toBeDefined()
+    expect(seed).toBe(seed | 0)
+  },
+)
+
+test('without a seed in the address, each race gets a random one and no message', () => {
+  const picks = Array.from({ length: 20 }, () => chooseSeed('?other=1'))
+  expect(picks.every(({ seed, problem }) => seed === (seed | 0) && problem === undefined)).toBe(true)
+  expect(new Set(picks.map(({ seed }) => seed)).size).toBeGreaterThan(1)
+})
+
+test('lap times and gaps round to thousandths', () => {
+  expect(lapTimeText(98.42)).toBe('1:38.420')
+  expect(lapTimeText(61.0004)).toBe('1:01.000')
+  expect(lapTimeText(59.9996)).toBe('1:00.000')
+  expect(gapText(1.8424)).toBe('+1.842')
+})
+
+test('the grid shows every car in order, without lap times', () => {
+  const grid = rows(showLap(0))
+  expect(grid).toHaveLength(20)
+  grid.forEach((row, index) => expect(row).toContain(drivers[index]?.name))
+  expect(text(grid[0] ?? '')).toContain('|Leader|-|-|0|')
+  expect(text(grid[2] ?? '')).toContain('|+0.800|+0.400|-|0|')
+})
+
+test('the tower follows the running order and shows team, tyre, gaps and stops as text', () => {
+  const { cars } = replay(config, [], 20)
+  const shown = rows(showLap(20))
+  cars.forEach((car, index) => {
+    const driver = drivers.find(({ id }) => id === car.id)
+    const row = text(shown[index] ?? '')
+    expect(row).toContain(`|${driver?.name}|`)
+    expect(row).toContain(`|${driver?.team}|`)
+    expect(row).toContain(`|${car.compound} |${car.tyreAge}|`)
+    expect(row).toContain(`|${lapTimeText(car.lastLapTime)}|${car.pitLaps.length}|`)
+  })
+  const [first, second, third] = cars
+  if (!first || !second || !third) throw new Error('Cars are missing')
+  const gaps = `|${gapText(third.totalTime - first.totalTime)}|${gapText(third.totalTime - second.totalTime)}|`
+  expect(text(shown[2] ?? '')).toContain(gaps)
+})
+
+test('only the player is marked You', () => {
+  const marked = rows(showLap(0)).filter((row) => row.includes('>You<'))
+  expect(marked).toHaveLength(1)
+  expect(marked[0]).toContain('Anton Brisk')
+})
+
+test('a stop is marked Pit on that lap only', () => {
+  const log: Decision[] = [{ lap: 10, type: 'pit', compound: 'hard' }]
+  const player = (lap: number) => rows(showLap(lap, log)).find((row) => row.includes('>You<'))
+  expect(player(10)).toContain('>Pit<')
+  expect(player(11)).not.toContain('>Pit<')
+})
+
+test('the finish shows my position and marks the 30 s penalty', () => {
+  const position = replay(config, [], 50).cars.findIndex((car) => car.id === 11) + 1
+  const html = showLap(50)
+  expect(html).toContain(`Finished: you are P${position} of 20, with a 30 s penalty`)
+  expect(html).toMatch(/<button[^>]*disabled=""/)
+  const penalised = rows(html).filter((row) => row.includes('+30 s penalty'))
+  expect(penalised).toHaveLength(1)
+  expect(penalised[0]).toContain('>You<')
+  expect(showLap(49)).not.toContain('penalty')
+})
+
+test('with two compounds there is no penalty at the finish', () => {
+  const html = showLap(50, [{ lap: 20, type: 'pit', compound: 'hard' }])
+  expect(html).toContain('Finished: you are P')
+  expect(html).not.toContain('penalty')
+})
+
+test('a worker error is shown, before the start and during the race', () => {
+  const early = show({ error: 'Broken' })
+  expect(early).toMatch(/role="alert"[^>]*>Broken</)
+  expect(early).not.toContain('Starting the race')
+
+  // After a crash the last lap stays, but no more laps can be asked for.
+  const crashed = show({ error: 'Broken', waiting: true, history: [replay(config, [], 3)] })
+  expect(crashed).toMatch(/role="alert"[^>]*>Broken</)
+  expect(rows(crashed)).toHaveLength(20)
+  expect(crashed).toMatch(/<button[^>]*disabled=""/)
 })

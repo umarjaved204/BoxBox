@@ -5,7 +5,7 @@ import { applyTraffic, MIN_GAP } from './traffic'
 import type { CarId, Compound, Decision, RaceConfig, RaceState } from './types'
 
 /** Seconds added at the finish to a car that used only one compound. */
-const COMPOUND_PENALTY = 30
+export const COMPOUND_PENALTY = 30
 
 /** Builds the grid. Throws if the race settings are invalid. */
 export function createRace(config: RaceConfig): RaceState {

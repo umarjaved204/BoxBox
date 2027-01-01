@@ -245,6 +245,15 @@ The page side is in `src/ui/raceState.ts`, as pure functions, and `useRace.ts` c
 - A new race can start at any time, and replaces the request in flight.
 - Each reply repeats the IDs of its request. It counts only if both match the request in flight, so a late reply from an old race is ignored.
 
+### Page
+
+`App` picks the seed and runs the race, and `PitWall` draws it from the config and the race history.
+
+- **Seed:** `?seed=42` in the address repeats a race. Without one, each page load picks a random seed. A bad value shows a message and also gets a random seed. The header always shows the seed in use.
+- **Timing tower:** gaps are calculated from `totalTime`. Team colours follow the order of teams in the config and are decoration only, because the team name is in the row too.
+- **Finish:** the page shows the player's position, and the tower marks every car that took the 30 s penalty.
+- **Errors:** worker errors appear above the tower. After a crash the last lap stays on screen and Next lap is disabled.
+
 ### Planned messages
 
 Milestone 4.2 adds `rewind` (to a lap) and 4.3 adds `compare` (two logs, answered with two histories).
