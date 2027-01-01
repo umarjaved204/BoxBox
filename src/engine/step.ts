@@ -3,6 +3,8 @@ import type { Compound, Decision, RaceConfig, RaceState } from './types'
 
 /** Seconds between cars on the grid. */
 const GRID_GAP = 0.4
+/** Seconds added at the finish to a car that used only one compound. */
+const COMPOUND_PENALTY = 30
 
 export function createRace(config: RaceConfig): RaceState {
   return {
@@ -59,6 +61,12 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
     }
     return { ...car, totalTime: car.totalTime + time, lastLapTime: time, tyreAge: car.tyreAge + 1 }
   })
+
+  if (lap === config.track.laps) {
+    for (const car of cars) {
+      if (car.usedCompounds.length < 2) car.totalTime += COMPOUND_PENALTY
+    }
+  }
 
   // The sort is stable, so a tie goes to the car that was ahead.
   cars.sort((a, b) => a.totalTime - b.totalTime)
