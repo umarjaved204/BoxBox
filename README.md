@@ -1,20 +1,22 @@
 # BoxBox
 
-An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race. The goal is a game where you choose when to pit and which tyres to fit, then rewind and compare strategies.
+An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. Later you will be able to rewind and compare strategies.
 
-**Work in progress.** You can watch a full race today. Pit calls are the next milestone.
+**Work in progress.** You can play a full race today. A gap chart is the next milestone.
 
 ## What works now
 
 - A 50-lap race on a fictional track, with tyre wear, fuel, traffic, overtaking and rivals that choose their own pit stops
+- Pit calls for soft, medium or hard tyres, with a rough estimate of where you would rejoin
 - A live timing tower with gaps, tyres, stops and penalties
 - Play, pause, step one lap at a time, or run at 1x, 2x or 4x speed
 - Repeatable races: add `?seed=42` to the address to run the same race again
+- Keyboard shortcuts: Space plays or pauses, S, M and H call a stop, and Esc cancels it
 - A layout for phones and desktops
 
 ## Planned
 
-1. Pit calls and a gap chart
+1. A gap chart and a landing page
 2. Safety cars, rewind, strategy comparison and weather
 3. Finishing predictions, more tracks and tyre curves based on real data
 4. Accounts, cloud saves and leaderboards

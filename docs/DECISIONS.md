@@ -157,4 +157,9 @@ Barlow Condensed is for headings, Inter for text and IBM Plex Mono for timing nu
 A fixed seed would give every visitor the same race. `?seed=` makes any race repeatable and easy to share without accounts or storage.
 
 ## 35. Play runs at 2, 1 or 0.5 seconds per lap
-These are 1x, 2x and 4x. A 50-lap race takes about 100, 50 or 25 seconds. Review them once pit calls exist in 3.3, because the player then needs time to decide.
+These are 1x, 2x and 4x. A 50-lap race takes about 100, 50 or 25 seconds. 3.3 kept them, because the player can pause to think. Review them with the 3.4 playtest.
+
+## 36. Keys can make a pit call
+S, M, H or 1, 2, 3 set the call for the next lap, and Esc returns to staying out. This replaces the earlier rule that keys never box. The risk was an accidental stop, so a key only arms the call: the bar turns red and names the lap and tyre, and the call can be cancelled until that lap starts.
+
+The choices are radio buttons, not toggle buttons, so Space still plays or pauses after a click and cannot cancel a call.

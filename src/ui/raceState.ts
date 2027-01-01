@@ -59,3 +59,12 @@ export function canRun(race: RaceView, laps: number): boolean {
   const crashed = race.waiting && race.error !== undefined
   return lap !== undefined && lap < laps && !crashed
 }
+
+/** The lap a pit call made now would be for, or undefined if no stop is possible. */
+export function nextPitLap(race: RaceView, laps: number): number | undefined {
+  const last = race.history.at(-1)
+  if (!last || !canRun(race, laps)) return undefined
+  // A lap already sent to the worker can no longer be changed.
+  const lap = last.lap + (race.waiting ? 2 : 1)
+  return lap < laps ? lap : undefined
+}

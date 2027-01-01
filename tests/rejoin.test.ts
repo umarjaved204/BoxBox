@@ -1,0 +1,24 @@
+import { expect, test } from 'vitest'
+import type { CarState } from '../src/engine/types'
+import { rejoin } from '../src/ui/rejoin'
+
+const cars = [0, 5, 20, 30, 60].map(
+  (totalTime, index): CarState => ({
+    id: index + 1,
+    totalTime,
+    lastLapTime: 90,
+    compound: 'soft',
+    tyreAge: 5,
+    usedCompounds: ['soft'],
+    pitLaps: [],
+  }),
+)
+
+test.each([
+  ['the leader drops behind cars within the pit loss', 1, 22, { position: 3, behind: 3 }],
+  ['a car further back counts the cars already ahead', 2, 26, { position: 4, behind: 4 }],
+  ['the last car stays last', 5, 22, { position: 5, behind: 4 }],
+  ['a leader with a big enough gap keeps the lead', 1, 4, { position: 1, behind: undefined }],
+])('%s', (_, id, pitLoss, expected) => {
+  expect(rejoin(cars, id, pitLoss)).toEqual(expected)
+})

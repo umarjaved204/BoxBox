@@ -1,6 +1,6 @@
-import type { Decision, RaceConfig } from '../engine/types'
+import type { Compound, Decision, RaceConfig } from '../engine/types'
 import type { FromRaceWorker } from '../worker/messages'
-import { advanceRace, canRun, crashRace, receiveReply, startRace, type RaceView } from './raceState'
+import { advanceRace, canRun, crashRace, nextPitLap, receiveReply, startRace, type RaceView } from './raceState'
 
 export const SPEEDS = [1, 2, 4] as const
 export type Speed = (typeof SPEEDS)[number]
@@ -13,6 +13,8 @@ export interface RunnerView {
   race: RaceView
   playing: boolean
   speed: Speed
+  /** The compound to box for on the next lap. Undefined means stay out. */
+  call?: Compound
 }
 
 export type RaceWorker = Pick<Worker, 'onmessage' | 'onerror' | 'postMessage' | 'terminate'>
@@ -34,7 +36,7 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     view = { ...view, ...change }
     if (!canRun(view.race, view.config.track.laps)) view.playing = false
     clearTimeout(timer)
-    if (view.playing && !view.race.waiting) timer = setTimeout(() => advance([]), LAP_DELAY / view.speed)
+    if (view.playing && !view.race.waiting) timer = setTimeout(() => advance(), LAP_DELAY / view.speed)
     listeners.forEach((listener) => listener())
   }
 
@@ -58,14 +60,19 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
       if (worker === current) update({ race: crashRace(view.race) })
     }
     const { race, message } = startRace(view.race, config)
-    update({ config, race, playing: false })
+    update({ config, race, playing: false, call: undefined })
     current.postMessage(message)
   }
 
-  function advance(decisions: Decision[]) {
+  /** Runs the next lap with the pit call, if there is one. */
+  function advance() {
+    const { call } = view
+    const lap = nextPitLap(view.race, view.config.track.laps)
+    const decisions: Decision[] = call && lap ? [{ lap, type: 'pit', compound: call }] : []
     const { race, message } = advanceRace(view.race, decisions)
     if (!message) return
-    update({ race })
+    // Cleared as it is sent, so a rejected call is never sent again.
+    update({ race, call: undefined })
     worker?.postMessage(message)
   }
 
@@ -81,6 +88,9 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     stop,
     advance,
     setPlaying: (playing: boolean) => update({ playing }),
+    setCall(compound?: Compound) {
+      if (nextPitLap(view.race, view.config.track.laps) !== undefined) update({ call: compound })
+    },
     setSpeed: (speed: Speed) => update({ speed }),
   }
 }

@@ -23,6 +23,7 @@ const showView = (view: Partial<RunnerView>) =>
       onNextLap={noop}
       onPlaying={noop}
       onSpeed={noop}
+      onCall={noop}
       onNewRace={noop}
     />,
   )
@@ -159,4 +160,24 @@ test('while playing, the button says Pause and laps are not announced', () => {
   expect(html).toContain('>Pause<')
   expect(html).toMatch(/role="status"[^>]*>Playing</)
   expect(disabled(html)).toEqual(['Next lap'])
+})
+
+test('an armed call names its lap and tyre, and no call means staying out', () => {
+  const race = { ...base, history: [replay(config, [], 22)] }
+  expect(showView({ race })).toMatch(/role="status"[^>]*>Staying out</)
+  const armed = showView({ race, call: 'hard' })
+  expect(armed).toMatch(/role="status"[^>]*>Box on lap 23 for hard</)
+  expect(text(armed)).toMatch(/you rejoin about P\d+, behind \w+/)
+})
+
+test('the reminder about a second compound goes away after a stop', () => {
+  const log: Decision[] = [{ lap: 10, type: 'pit', compound: 'hard' }]
+  expect(showLap(9)).toContain('You still need a second compound')
+  expect(showLap(10, log)).not.toContain('You still need a second compound')
+})
+
+test('pit calls close before the final lap and are gone at the finish', () => {
+  expect(showLap(48)).not.toContain('Too late to stop')
+  expect(showLap(49)).toMatch(/Too late to stop.*<fieldset disabled=""/)
+  expect(showLap(50)).not.toContain('aria-label="Pit call"')
 })

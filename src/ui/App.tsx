@@ -30,9 +30,10 @@ export function App({ search }: { search: string }) {
     <PitWall
       view={view}
       seedProblem={seedProblem}
-      onNextLap={() => runner.advance([])}
+      onNextLap={() => runner.advance()}
       onPlaying={runner.setPlaying}
       onSpeed={runner.setSpeed}
+      onCall={runner.setCall}
       onNewRace={newRace}
     />
   )
