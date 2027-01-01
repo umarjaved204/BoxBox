@@ -112,3 +112,18 @@ test('replaying to lap N and stepping once equals replaying to N+1', async () =>
     { numRuns: 50 },
   )
 })
+
+test.each([
+  [5, 3],
+  [78, 40],
+])('a full %i-lap race finishes with 20 cars on two compounds', (laps, stop) => {
+  const race = deepFreeze({ ...config, track: { ...track, laps } })
+  const { lap, cars } = replay(race, deepFreeze([{ lap: stop, type: 'pit', compound: 'hard' }]), laps)
+  expect(lap).toBe(laps)
+  expect(cars).toHaveLength(20)
+  for (const car of cars) expect(car.usedCompounds.length).toBeGreaterThanOrEqual(2)
+  if (laps === 5) {
+    const rivals = cars.filter((car) => car.id !== 1)
+    expect(rivals.map((car) => car.pitLaps)).toEqual(new Array(19).fill([4]))
+  }
+})
