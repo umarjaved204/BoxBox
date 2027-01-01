@@ -1,13 +1,15 @@
+import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { drivers } from '../src/data/drivers'
 import track from '../src/data/tracks/alder-park.json'
 import tyres from '../src/data/tyres.json'
 import { replay } from '../src/engine/replay'
 import type { Decision, RaceConfig } from '../src/engine/types'
-import { advanceRace, receiveReply, startRace, type RaceView } from '../src/ui/raceState'
+import { advanceRace, receiveReply, rewindRace, startRace, type RaceView } from '../src/ui/raceState'
 import type { FromRaceWorker, ToRaceWorker } from '../src/worker/messages'
 import { handleMessage, type LiveRace } from '../src/worker/race'
 import { deepFreeze } from './freeze'
+import { possibleCalls } from './possible-calls'
 
 const config: RaceConfig = deepFreeze(structuredClone({ seed: 1, playerCar: 11, track, tyres, drivers }))
 const pit = (lap: number): Decision => ({ lap, type: 'pit', compound: 'hard' })
@@ -123,4 +125,92 @@ test('a reply counts once, and only with both IDs right', () => {
   const next = receiveReply(sent.race, reply)
   expect(next.history).toHaveLength(2)
   ignored(next, reply)
+})
+
+/** A worker that has run `laps` laps with the decisions in `log`. */
+function afterLaps(laps: number, log: Decision[] = [], raceConfig = config) {
+  const worker = fakeWorker()
+  worker.send({ raceId: 1, requestId: 0, type: 'start', config: raceConfig })
+  const advance = (lap: number) =>
+    worker.send({ raceId: 1, requestId: lap, type: 'advance', decisions: log.filter((call) => call.lap === lap) })
+  for (let lap = 1; lap <= laps; lap++) advance(lap)
+  const rewind = (toLap: number) => worker.send({ raceId: 1, requestId: 99, type: 'rewind', toLap })
+  return { worker, advance, rewind }
+}
+
+test('a rewind keeps calls up to its lap and drops later ones', () => {
+  const log: Decision[] = [pit(16), { lap: 17, type: 'safetyCar' }, pit(30)]
+  const { worker, rewind } = afterLaps(50, log)
+  const check = (toLap: number, kept: Decision[]) => {
+    const { lap, cars, safetyCar } = replay(config, kept, toLap)
+    expect(rewind(toLap)).toEqual({ raceId: 1, requestId: 99, type: 'lap', lap, cars, safetyCar })
+    expect(worker.live()?.log).toEqual(kept)
+  }
+  check(50, log) // The current lap, so nothing changes.
+  check(30, log)
+  check(29, log.slice(0, 2))
+  check(17, log.slice(0, 2))
+  check(16, log.slice(0, 1))
+  check(15, [])
+  check(0, [])
+})
+
+test.each([-1, 1.5, NaN, 11])('a rewind from lap 10 to lap %f fails and changes nothing', (toLap) => {
+  const { worker, rewind } = afterLaps(10, [pit(5)])
+  const before = worker.live()
+  expect(rewind(toLap).type).toBe('error')
+  expect(worker.live()).toBe(before)
+})
+
+test('a race must start before it can rewind', () => {
+  const reply = fakeWorker().send({ raceId: 1, requestId: 1, type: 'rewind', toLap: 0 })
+  expect(reply).toMatchObject({ type: 'error', message: 'This race has not started' })
+})
+
+test('rewinding and making the same calls gives the same race', async () => {
+  const calls = fc.uniqueArray(fc.integer({ min: 1, max: 49 }).map(pit), { selector: ({ lap }) => lap, maxLength: 4 })
+  const callLap = fc.integer({ min: 1, max: 49 })
+  await fc.assert(
+    fc.property(fc.integer({ min: 1, max: 100_000 }), calls, callLap, callLap, (seed, pits, safetyCarLap, toLap) => {
+      const race = { ...config, seed }
+      const log: Decision[] = [...possibleCalls(race, pits), { lap: safetyCarLap, type: 'safetyCar' }]
+      const { worker, advance, rewind } = afterLaps(50, log, race)
+      const finish = worker.live()?.state
+      rewind(toLap)
+      for (let lap = toLap + 1; lap <= 50; lap++) advance(lap)
+      expect(worker.live()?.state).toEqual(finish)
+    }),
+    { numRuns: 15 },
+  )
+})
+
+test('after a rewind the page keeps the laps and calls up to it, and can carry on', () => {
+  const worker = fakeWorker()
+  const start = startRace(undefined, config)
+  let race = receiveReply(start.race, worker.send(start.message))
+  const run = (decisions: Decision[] = []) => {
+    const sent = advanceRace(race, decisions)
+    race = deepFreeze(receiveReply(sent.race, worker.send(sent.message)))
+  }
+  for (let lap = 1; lap <= 20; lap++) run(lap === 5 || lap === 16 ? [pit(lap)] : [])
+  const before = race
+  expect(race.calls).toEqual([pit(5), pit(16)])
+
+  const sent = rewindRace(race, 10)
+  expect(rewindRace(sent.race, 5).message).toBeUndefined() // One request at a time.
+  race = receiveReply(sent.race, worker.send(sent.message))
+  expect(race.history).toEqual(before.history.slice(0, 11))
+  expect(race.calls).toEqual([pit(5)])
+
+  run([pit(11)])
+  expect(race.history).toHaveLength(12)
+  expect(race.history.at(-1)?.cars).toEqual(replay(config, [pit(5), pit(11)], 11).cars)
+
+  // There is nothing to go back to at the current lap or later.
+  for (const lap of [11, 12]) expect(rewindRace(race, lap).message).toBeUndefined()
+
+  // A rejected call is forgotten.
+  run([pit(40)])
+  expect(race.error).toBeDefined()
+  expect(race.calls).toEqual([pit(5), pit(11)])
 })

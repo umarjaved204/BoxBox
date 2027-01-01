@@ -5,7 +5,7 @@ import { GapChart } from './GapChart'
 import { NewRaceDialog } from './NewRaceDialog'
 import { PitCall } from './PitCall'
 import { SPEEDS, type RunnerView, type Speed } from './raceRunner'
-import { canRun, nextPitLap, nextSafetyCarLap } from './raceState'
+import { canRun, hasCrashed, nextPitLap, nextSafetyCarLap } from './raceState'
 import { SafetyCar } from './SafetyCar'
 import { useSpaceKey } from './spaceKey'
 import { TimingTower } from './TimingTower'
@@ -20,6 +20,7 @@ interface Props {
   onSpeed: (speed: Speed) => void
   onCall: (compound?: Compound) => void
   onSafetyCarCall: (called: boolean) => void
+  onRewind: (lap: number) => void
   onNewRace: (seed?: number) => void
 }
 
@@ -31,6 +32,7 @@ export function PitWall({
   onSpeed,
   onCall,
   onSafetyCarCall,
+  onRewind,
   onNewRace,
 }: Props) {
   const { config, race, playing, speed, call, safetyCarCall = false } = view
@@ -190,7 +192,24 @@ export function PitWall({
             <div className="contents xl:sticky xl:top-18 xl:block">
               <div className={tab === 'Chart' ? '' : 'max-md:hidden'}>
                 {/* The key makes a new race forget the lap picked in the old one. */}
-                <GapChart key={race.raceId} config={config} history={race.history} rival={rival} onRival={setRival} />
+                <GapChart
+                  key={race.raceId}
+                  config={config}
+                  history={race.history}
+                  rival={rival}
+                  onRival={setRival}
+                  rewind={
+                    hasCrashed(race)
+                      ? undefined
+                      : {
+                          calls: race.calls,
+                          onRewind: (lap) => {
+                            onRewind(lap)
+                            controls.current?.focus() // The button that had focus is gone.
+                          },
+                        }
+                  }
+                />
               </div>
               {ready && !outOn && (
                 <PitCall

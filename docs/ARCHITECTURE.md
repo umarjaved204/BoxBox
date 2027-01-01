@@ -187,7 +187,7 @@ The engine uses only `Math.min`, `Math.max` and `Math.imul`, because the last di
 The log is a list of player decisions, at most one pit call and one safety car call per lap. Its order does not matter. Rival stops are not logged, because the engine recalculates them.
 
 - **Replay:** `replay(config, log, toLap)` starts from the grid and calls `step` once per lap. It checks the whole log first, including calls after `toLap`, and throws if any call is invalid. Valid calls after `toLap` are not used. A pit call after the player's car has retired is the exception: it throws only when its lap runs. `toLap` must be a whole number from 0 to the race length.
-- **Rewind to lap N:** drop log entries after lap N, then replay to N.
+- **Rewind to lap N:** drop log entries after lap N, then replay to N. N is a lap that has been run, or 0 for the grid.
 - **Compare:** two runs of the same config with different logs. The page keeps the run that was rewound (decision 42).
 
 A rewind recalculates from the grid instead of loading snapshots.
@@ -248,14 +248,18 @@ The race worker owns the config, state and log of the live race. Its messages ar
 type Ids = { raceId: number; requestId: number }
 
 type ToRaceWorker = Ids &
-  ({ type: 'start'; config: RaceConfig } | { type: 'advance'; decisions: Decision[] })
+  (
+    | { type: 'start'; config: RaceConfig }
+    | { type: 'advance'; decisions: Decision[] }
+    | { type: 'rewind'; toLap: number }
+  )
 
 type FromRaceWorker = Ids &
   (({ type: 'lap' } & Omit<RaceState, 'config'>) | { type: 'error'; message: string })
 ```
 
 - The config is sent once, in `start`. No other message or reply contains it.
-- `lap` answers both requests. After a start, it is the grid at lap 0. The page keeps every lap it receives as the race history.
+- `lap` answers every request. After a start, it is the grid at lap 0. The page keeps every lap it receives as the race history. A reply for lap N replaces everything from lap N on, which covers a start, the next lap and a rewind.
 - A failed request leaves the race and log unchanged.
 - `handleMessage` in `race.ts` does the work and `race.worker.ts` connects it to the browser, so tests need no real worker.
 
@@ -281,6 +285,7 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Pit call:** `raceRunner.ts` holds one call for the next lap and sends it when that lap starts. It is cleared as it is sent, so a rejected call is not sent again. While a lap is in flight, a new call is for the lap after it. No call is possible for the final lap.
 - **Call keys:** S, M, H or 1, 2, 3 choose a tyre and Esc stays out. Keys with Ctrl, Alt or Cmd, held keys, typing in a field and an open dialog are ignored.
 - **Safety car:** a bar above the tower says when it is out and what a stop costs. Its button calls one on the next lap, and can be cancelled until that lap starts. It is not offered while one is out, and is disabled before the final lap.
+- **Rewind:** picking an earlier lap on the chart, by click, touch or the slider, shows a button that rewinds to the end of that lap and says how many later calls it removes. It works after the finish, but not after a crash. A rewind pauses Play and clears waiting calls, and does nothing while a lap is in flight.
 - **Retirements:** a retired car shows Out in the tower, and its line on the chart ends. If the player's car retires, the pit call goes away and the race can still be watched to the finish.
 - **Rejoin estimate:** adds the pit loss to the current gaps and assumes nobody else stops. Behind the safety car it uses the lower pit loss and closes up the gaps first. It never uses the seed.
 - **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Laps behind the safety car are shaded. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name.
@@ -288,8 +293,6 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 768 px, Tower and Chart are tabs. From 768 px the chart is under the tower, and from 1280 px it is beside it, with the pit call below the chart. Below 640 px the tower hides last lap and stops.
 
 ### Planned messages
-
-Milestone 4.2 adds `rewind` (to a lap). Comparing in 4.3 needs no message (decision 42).
 
 Stage 5 adds a second worker for Monte Carlo runs only. Cancelling means terminating it and starting a new one.
 

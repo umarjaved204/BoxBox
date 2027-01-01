@@ -298,3 +298,75 @@ test('a safety car call is sent once, can share a lap with a pit call, and can b
   runner.setSafetyCarCall(true)
   expect(runner.view().safetyCarCall).toBe(false)
 })
+
+/** A runner that has run `laps` laps without calls. */
+function afterLaps(laps: number) {
+  const race = onGrid()
+  for (let lap = 1; lap <= laps; lap++) {
+    race.runner.advance()
+    race.worker(0).reply()
+  }
+  return race
+}
+
+test('a rewind during Play pauses, clears the waiting calls and can be followed by Play', () => {
+  const { runner, worker, sent, lap } = afterLaps(5)
+  runner.setCall('hard')
+  runner.setSafetyCarCall(true)
+  runner.setPlaying(true)
+  runner.rewind(2)
+  expect(runner.view()).toMatchObject({ playing: false, call: undefined, safetyCarCall: false })
+  const before = sent(0)
+  vi.advanceTimersByTime(20_000)
+  expect(sent(0)).toBe(before) // The old timer is gone.
+  worker(0).reply()
+  expect(lap()).toBe(2)
+
+  runner.setPlaying(true)
+  vi.advanceTimersByTime(4000)
+  worker(0).reply()
+  expect(lap()).toBe(3)
+})
+
+test('a rewind while a lap is in flight does nothing', () => {
+  const { runner, worker, sent, lap } = afterLaps(5)
+  runner.advance()
+  const before = sent(0)
+  runner.rewind(2)
+  expect(sent(0)).toBe(before)
+  worker(0).reply()
+  expect(lap()).toBe(6)
+})
+
+test('a finished race can be rewound twice and finished again', () => {
+  const { runner, worker, lap } = afterLaps(50)
+  for (const toLap of [30, 0]) {
+    runner.rewind(toLap)
+    worker(0).reply()
+    expect(lap()).toBe(toLap)
+  }
+  for (let next = 1; next <= 50; next++) {
+    runner.advance()
+    worker(0).reply()
+  }
+  expect(lap()).toBe(50)
+  expect(runner.view().race.error).toBeUndefined()
+})
+
+test('New race ignores the reply to a rewind of the old one', () => {
+  const { runner, worker, lap } = afterLaps(5)
+  runner.rewind(2)
+  runner.start({ ...config, seed: 2 })
+  worker(0).reply()
+  expect(lap()).toBeUndefined()
+  worker(1).reply()
+  expect(lap()).toBe(0)
+})
+
+test('nothing can be rewound after a crash', () => {
+  const { runner, worker, sent } = afterLaps(5)
+  worker(0).onerror?.()
+  const before = sent(0)
+  runner.rewind(2)
+  expect(sent(0)).toBe(before)
+})

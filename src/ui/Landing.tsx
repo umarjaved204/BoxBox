@@ -99,6 +99,11 @@ export function Landing() {
             ))}
           </dl>
           <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+            <Topic title="Rewind">
+              Pick an earlier lap on the gap chart and go back to it, even after the finish. Your later calls are
+              removed, and the luck stays the same: the same cars retire on the same laps. Rivals can answer your new
+              calls differently.
+            </Topic>
             <Topic title="Seeds">
               The seed sets the luck in a race. The same seed and the same calls always give the same result, so you can
               replay a race and change one decision. Add <code className="font-mono text-ink">?seed=42</code> to the

@@ -13,7 +13,7 @@ import type { RaceView } from '../src/ui/raceState'
 import { chooseSeed } from '../src/ui/seed'
 
 const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
-const base: RaceView = { raceId: 1, lastRequestId: 1, waiting: false, history: [] }
+const base: RaceView = { raceId: 1, lastRequestId: 1, waiting: false, history: [], calls: [] }
 
 const noop = () => {}
 const showView = (view: Partial<RunnerView>) =>
@@ -25,6 +25,7 @@ const showView = (view: Partial<RunnerView>) =>
       onSpeed={noop}
       onCall={noop}
       onSafetyCarCall={noop}
+      onRewind={noop}
       onNewRace={noop}
     />,
   )
@@ -230,4 +231,11 @@ test('a called safety car says when it comes out, and it is too late before the 
   expect(html).toContain('Cancel safety car')
   expect(disabled(showLap(49))).toEqual(['Call safety car'])
   expect(showLap(50)).not.toContain('Call safety car')
+})
+
+test('a race can be rewound during it and after the finish, but not after a crash', () => {
+  expect(showLap(10)).toContain('Pick an earlier lap')
+  expect(showLap(50)).toContain('Pick an earlier lap')
+  const crashed = show({ error: 'Broken', waiting: true, history: [replay(config, [], 3)] })
+  expect(crashed).not.toContain('Pick an earlier lap')
 })

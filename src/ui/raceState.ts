@@ -9,6 +9,8 @@ export interface RaceView {
   waiting: boolean
   /** One entry per lap, starting with the grid. Empty until the race starts. */
   history: Omit<RaceState, 'config'>[]
+  /** The player's calls, including those for the lap in flight. */
+  calls: Decision[]
   error?: string
 }
 
@@ -20,7 +22,7 @@ export function startRace(
   const raceId = (previous?.raceId ?? 0) + 1
   const requestId = (previous?.lastRequestId ?? 0) + 1
   return {
-    race: { raceId, lastRequestId: requestId, waiting: true, history: [] },
+    race: { raceId, lastRequestId: requestId, waiting: true, history: [], calls: [] },
     message: { raceId, requestId, type: 'start', config },
   }
 }
@@ -34,8 +36,26 @@ export function advanceRace(
   const { raceId } = race
   const requestId = race.lastRequestId + 1
   return {
-    race: { ...race, lastRequestId: requestId, waiting: true, error: undefined },
+    race: {
+      ...race,
+      lastRequestId: requestId,
+      waiting: true,
+      error: undefined,
+      calls: [...race.calls, ...decisions],
+    },
     message: { raceId, requestId, type: 'advance', decisions },
+  }
+}
+
+/** Asks to go back to the end of an earlier lap. Like advancing, it waits for no request in flight. */
+export function rewindRace(race: RaceView, toLap: number): { race: RaceView; message?: ToRaceWorker } {
+  const last = race.history.at(-1)
+  if (race.waiting || !last || toLap >= last.lap) return { race }
+  const { raceId } = race
+  const requestId = race.lastRequestId + 1
+  return {
+    race: { ...race, lastRequestId: requestId, waiting: true, error: undefined },
+    message: { raceId, requestId, type: 'rewind', toLap },
   }
 }
 
@@ -43,9 +63,15 @@ export function advanceRace(
 export function receiveReply(race: RaceView, reply: FromRaceWorker): RaceView {
   const current = race.waiting && reply.raceId === race.raceId && reply.requestId === race.lastRequestId
   if (!current) return race
-  if (reply.type === 'error') return { ...race, waiting: false, error: reply.message }
+  const callsTo = (last: number) => race.calls.filter(({ lap }) => lap <= last)
+  if (reply.type === 'error') {
+    // The worker kept nothing from a failed request.
+    return { ...race, waiting: false, error: reply.message, calls: callsTo(race.history.at(-1)?.lap ?? 0) }
+  }
   const { lap, cars, safetyCar } = reply
-  return { ...race, waiting: false, error: undefined, history: [...race.history, { lap, cars, safetyCar }] }
+  // Lap N is entry N, so this adds the next lap and also drops the laps after a rewind.
+  const history = [...race.history.slice(0, lap), { lap, cars, safetyCar }]
+  return { ...race, waiting: false, error: undefined, history, calls: callsTo(lap) }
 }
 
 /** After a crash no reply will come, so the race stays waiting and only a new race can follow. */
@@ -53,11 +79,15 @@ export function crashRace(race: RaceView): RaceView {
   return { ...race, waiting: true, error: 'The race engine stopped working. Start a new race or reload the page.' }
 }
 
+/** After a crash only a new race can follow. */
+export function hasCrashed(race: RaceView): boolean {
+  return race.waiting && race.error !== undefined
+}
+
 /** True while there are laps left and the worker can run them. */
 export function canRun(race: RaceView, laps: number): boolean {
   const lap = race.history.at(-1)?.lap
-  const crashed = race.waiting && race.error !== undefined
-  return lap !== undefined && lap < laps && !crashed
+  return lap !== undefined && lap < laps && !hasCrashed(race)
 }
 
 /** The lap a call made now would be for, or undefined if it is too late for one. */
