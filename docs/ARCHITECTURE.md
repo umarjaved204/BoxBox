@@ -12,7 +12,7 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 
 ## Race rules
 
-- Dry races on several fictional tracks. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track, Alder Park, has 50 laps, and the values below are for that track.
+- Races on several fictional tracks, all dry until milestone 4.4. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track, Alder Park, has 50 laps, and the values below are for that track.
 - 20 cars in 10 fictional teams. The player controls one car.
 - The grid order is fixed in the config. Each car starts 0.4 s* behind the one ahead.
 - Compounds are soft, medium and hard. Each car must use at least two. A finisher that does not gets 30 s added to its time.
@@ -26,7 +26,8 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 
 - Every running car completes the full race distance. Known limitation: lapped cars do not cause traffic, and there are no blue flags (decision 20).
 - Pit stops have no random delay, and teammates never queue in the pits.
-- There are no tyre warm-up, weather, DRS, damage or team orders.
+- There is no weather until milestone 4.4.
+- There are no tyre warm-up, DRS, damage or team orders.
 
 ## Lap time model
 
@@ -184,6 +185,31 @@ Monte Carlo estimates finishing positions by running many copies of the race fro
 - Each run copies the current state and replaces `config.seed` with a hash of the race seed, current lap and run number. The past stays as it happened and the future differs in every run.
 - State holds nothing about the future. For example, `safetyCar` stores laps already run, not when it will end.
 - The player's car follows the planned stops being tested. Without a plan, it follows the rival rules.
+
+## Weather (planned for 4.4)
+
+Nothing here is built yet. Exact values and formulas are settled in the 4.4 plan.
+
+- The track is dry, damp or wet on each lap, the same for every car.
+- Two more tyres, intermediate and wet, suit damp and wet laps. Each tyre loses time on a track it is not made for.
+- The weather comes from the race seed, so a race can be replayed exactly and a pit call never changes it.
+- The player and the rivals see the same forecast. It can be wrong, and it must not reveal the real future weather.
+- Rivals react to the current track and the forecast, never to the real future.
+- A car that has used an intermediate or wet tyre does not need two compounds, so it gets no 30 s penalty.
+
+| Affected | Change |
+|---|---|
+| `Compound`, `RaceConfig.tyres` | add `intermediate` and `wet` |
+| `TyreParams` | pace on a dry, damp and wet track |
+| `Track` | how likely rain is |
+| `RaceState` | the current track condition and forecast, but no future weather |
+| `rng.ts` | new purposes with new numbers, so existing draws stay the same |
+| Lap time | depends on the track condition |
+| Compound penalty | skipped after an intermediate or wet tyre |
+| Rival rules | the forced stop follows the new penalty rule, tyre choice covers all five tyres, and a new rule handles a change in the weather |
+| Predictions | each run gets its own weather from its own seed |
+
+`Decision` keeps its shape. A pit call can name the two new tyres.
 
 ## Worker messages
 
