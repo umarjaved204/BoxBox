@@ -14,7 +14,7 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 
 - Dry races on several fictional tracks. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track, Alder Park, has 50 laps, and the values below are for that track.
 - 20 cars in 10 fictional teams. The player controls one car.
-- The grid order is fixed in the config. Each car starts 0.2 s* behind the one ahead.
+- The grid order is fixed in the config. Each car starts 0.4 s* behind the one ahead.
 - Compounds are soft, medium and hard. Each car must use at least two. A finisher that does not gets 30 s added to its time.
 - **Pit calls:** a call for lap L means the car stops at the end of lap L and starts lap L+1 on new tyres. Calls on the final lap are invalid.
 - **Pit cost:** 22 s* normally, 12 s* when lap L is run under the safety car.
@@ -110,7 +110,7 @@ interface RaceConfig {
 interface CarState {
   id: CarId
   totalTime: number                     // seconds since the start; lower is ahead
-  lastLapTime: number
+  lastLapTime: number                   // includes pit loss, but not the compound penalty
   compound: Compound
   tyreAge: number
   usedCompounds: Compound[]
@@ -130,7 +130,7 @@ Positions and gaps are calculated from `totalTime`, not stored.
 
 ### Order of work in `step`
 
-For lap L = `state.lap + 1`:
+`createRace(config)` builds the grid at lap 0. Then, for lap L = `state.lap + 1`:
 
 1. Validate the player's decisions and work out rival stops from the current state.
 2. Roll retirements.
@@ -139,7 +139,7 @@ For lap L = `state.lap + 1`:
 5. Set the safety car status for lap L+1.
 6. On the final lap, apply compound penalties and sort again.
 
-`step` throws on an invalid decision: the wrong lap, two of the same type on one lap, a pit call on the final lap or for a retired car, or any call after the finish.
+`step` throws on an invalid decision: the wrong lap, two of the same type on one lap, an unknown compound, a pit call on the final lap, for a retired car or when `playerCar` is not in the race. It also throws if the race has finished.
 
 ## Random numbers
 
