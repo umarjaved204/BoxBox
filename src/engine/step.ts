@@ -1,8 +1,8 @@
 import { lapTime } from './laptime'
+import { random } from './rng'
+import { applyTraffic, MIN_GAP } from './traffic'
 import type { Compound, Decision, RaceConfig, RaceState } from './types'
 
-/** Seconds between cars on the grid. */
-const GRID_GAP = 0.4
 /** Seconds added at the finish to a car that used only one compound. */
 const COMPOUND_PENALTY = 30
 
@@ -12,7 +12,7 @@ export function createRace(config: RaceConfig): RaceState {
     lap: 0,
     cars: config.drivers.map((driver, index) => ({
       id: driver.id,
-      totalTime: index * GRID_GAP,
+      totalTime: index * MIN_GAP,
       lastLapTime: 0,
       compound: driver.startCompound,
       tyreAge: 0,
@@ -43,10 +43,14 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
   if (lap > config.track.laps) throw new Error('The race has finished')
   const newCompound = pitCall(state, decisions, lap)
 
-  const cars = state.cars.map((car) => {
+  const clean = state.cars.map((car) => {
     const driver = config.drivers.find((driver) => driver.id === car.id)
     if (!driver) throw new Error(`Car ${car.id} has no driver`)
-    const time = lapTime(config, driver, car, lap)
+    return { car, cleanTime: lapTime(config, driver, car, lap) }
+  })
+  const runners = applyTraffic(clean, (car) => random(config.seed, lap, car, 'overtake'))
+
+  const cars = runners.map(({ car, lapTime: time }) => {
     if (car.id === config.playerCar && newCompound) {
       const lastLapTime = time + config.track.pitLoss
       return {
@@ -68,7 +72,7 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
     }
   }
 
-  // The sort is stable, so a tie goes to the car that was ahead.
+  // The sort is stable, so a tie goes to the car that was ahead after traffic.
   cars.sort((a, b) => a.totalTime - b.totalTime)
   return { config, lap, cars }
 }
