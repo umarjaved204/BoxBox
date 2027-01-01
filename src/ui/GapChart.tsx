@@ -36,6 +36,7 @@ export function GapChart({ config, history, rival, onRival }: Props) {
   const down = (gap = 0) => `${((gap - top) / (max - top)) * 100}%`
   const points = (id: CarId) => gaps.get(id)?.map((gap, lap) => `${lap},${gap}`).join(' ')
 
+  const safetyCarLaps = history.slice(0, -1).filter(({ safetyCar }) => safetyCar).map(({ lap }) => lap + 1)
   const summary = lapSummary(lap, gap(playerCar, lap), gap(rival, lap), rivalName)
   const shared = Math.min(end(playerCar), end(rival))
   const playerAhead = (gap(playerCar, shared) ?? 0) <= (gap(rival, shared) ?? 0)
@@ -96,6 +97,9 @@ export function GapChart({ config, history, rival, onRival }: Props) {
             preserveAspectRatio="none"
             fill="none"
           >
+            {safetyCarLaps.map((lap) => (
+              <rect key={lap} x={lap - 1} y={top} width={1} height={max - top} className="fill-medium/20" />
+            ))}
             {drivers
               .filter(({ id }) => id !== playerCar && id !== rival)
               .map(({ id }) => (
@@ -179,7 +183,7 @@ export function GapChart({ config, history, rival, onRival }: Props) {
       <p className="text-sm">{summary}</p>
       <p className="mt-1 text-xs text-muted">
         Thick line: you. Dashed line: {rivalName}. Thin lines: other cars, which can run off the bottom. When the leader
-        pits, every gap jumps.
+        pits, every gap jumps.{safetyCarLaps.length > 0 && ' Yellow laps are behind the safety car.'}
       </p>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-muted">Show as table</summary>

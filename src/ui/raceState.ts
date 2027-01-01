@@ -74,3 +74,8 @@ export function nextPitLap(race: RaceView, { track, playerCar }: RaceConfig): nu
   const player = race.history.at(-1)?.cars.find((car) => car.id === playerCar)
   return player?.retiredOnLap ? undefined : nextCallLap(race, track.laps)
 }
+
+/** The same for a manual safety car, which does nothing while one is already out. */
+export function nextSafetyCarLap(race: RaceView, { track }: RaceConfig): number | undefined {
+  return race.history.at(-1)?.safetyCar ? undefined : nextCallLap(race, track.laps)
+}

@@ -76,6 +76,14 @@ export function Landing() {
               If you are stuck behind a car, stop first. Your new tyres are faster than its old ones, so you can be
               ahead once it has stopped too. Stop too late and it stays in front.
             </Topic>
+            <Topic title="Safety car">
+              A retirement or an incident can bring out the safety car from the next lap. Nobody can pass, and a stop
+              costs {track.safetyCarPitLoss} s instead of {track.pitLoss} s. Gaps hold on its first lap, then close up,
+              so stop early. You can also call one yourself and see what it does to the race.
+            </Topic>
+            <Topic title="Retirements">
+              Any car can break down, including yours. Pit calls never change who retires, or when.
+            </Topic>
           </div>
           <dl className="grid gap-3 sm:grid-cols-3">
             {compounds.map(({ compound, name, use }) => (

@@ -1,4 +1,16 @@
-import type { CarId, CarState } from '../engine/types'
+import { followSafetyCar } from '../engine/safetycar'
+import type { CarId, CarState, SafetyCar, Track } from '../engine/types'
+
+/** The running cars as they would be after the next lap behind the safety car, before any stops. */
+export function closeUp(cars: CarState[], track: Track, safetyCar: SafetyCar): CarState[] {
+  const running = cars.filter((car) => !car.retiredOnLap)
+  // Base pace is close enough here, and keeps the real lap times to come out of the estimate.
+  const runners = running.map((car) => ({ car, cleanTime: track.basePace }))
+  return followSafetyCar(runners, track, safetyCar).map(({ car, lapTime }) => ({
+    ...car,
+    totalTime: car.totalTime + lapTime,
+  }))
+}
 
 /**
  * Roughly where a car would rejoin if it stopped now and nobody else did.

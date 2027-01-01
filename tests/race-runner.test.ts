@@ -275,3 +275,26 @@ test('a call armed while my car retires is not sent, and the race runs to the fi
   expect(runner.view().race.error).toBeUndefined()
   expect(lap()).toBe(50)
 })
+
+test('a safety car call is sent once, can share a lap with a pit call, and can be cancelled', () => {
+  const { runner, worker } = onGrid({ ...config, seed: 9 })
+  runner.setSafetyCarCall(true)
+  runner.setSafetyCarCall(false)
+  runner.advance()
+  worker(0).reply()
+  expect(runner.view().race.history.at(-1)?.safetyCar).toBeNull()
+
+  runner.setSafetyCarCall(true)
+  runner.setCall('hard')
+  runner.advance()
+  expect(worker(0).postMessage.mock.lastCall?.[0]).toMatchObject({
+    decisions: [{ lap: 2, type: 'pit', compound: 'hard' }, { lap: 2, type: 'safetyCar' }],
+  })
+  expect(runner.view().safetyCarCall).toBe(false)
+  worker(0).reply()
+  expect(runner.view().race.history.at(-1)?.safetyCar).toEqual({ lapsRun: 0 })
+
+  // It is out, so another call does nothing.
+  runner.setSafetyCarCall(true)
+  expect(runner.view().safetyCarCall).toBe(false)
+})

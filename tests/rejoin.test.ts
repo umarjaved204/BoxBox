@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { CarState } from '../src/engine/types'
-import { rejoin } from '../src/ui/rejoin'
+import { closeUp, rejoin } from '../src/ui/rejoin'
 
 const cars = [0, 5, 20, 30, 60].map(
   (totalTime, index): CarState => ({
@@ -26,4 +26,13 @@ test.each([
 test('a retired car does not count as ahead', () => {
   const withRetired = cars.map((car) => (car.id === 2 ? { ...car, retiredOnLap: 9 } : car))
   expect(rejoin(withRetired, 1, 22)).toEqual({ position: 2, behind: 3 })
+})
+
+const track = { id: 'test', name: 'Test', laps: 50, basePace: 90, wearFactor: 1, pitLoss: 22, safetyCarPitLoss: 12 }
+
+test('behind the safety car the estimate closes the gaps first, except on its first lap', () => {
+  // Gaps to the leader are 0, 5, 20, 30 and 60 s, and 30% of each interval is 0, 1.5, 6, 9 and 18 s.
+  const after = (lapsRun: number) => rejoin(closeUp(cars, track, { lapsRun }), 1, 12)
+  expect(after(0)).toEqual({ position: 2, behind: 2 })
+  expect(after(1)).toEqual({ position: 4, behind: 4 })
 })

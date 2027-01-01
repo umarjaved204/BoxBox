@@ -5,7 +5,8 @@ import { GapChart } from './GapChart'
 import { NewRaceDialog } from './NewRaceDialog'
 import { PitCall } from './PitCall'
 import { SPEEDS, type RunnerView, type Speed } from './raceRunner'
-import { canRun, nextPitLap } from './raceState'
+import { canRun, nextPitLap, nextSafetyCarLap } from './raceState'
+import { SafetyCar } from './SafetyCar'
 import { useSpaceKey } from './spaceKey'
 import { TimingTower } from './TimingTower'
 
@@ -18,11 +19,21 @@ interface Props {
   onPlaying: (playing: boolean) => void
   onSpeed: (speed: Speed) => void
   onCall: (compound?: Compound) => void
+  onSafetyCarCall: (called: boolean) => void
   onNewRace: (seed?: number) => void
 }
 
-export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCall, onNewRace }: Props) {
-  const { config, race, playing, speed, call } = view
+export function PitWall({
+  view,
+  seedProblem,
+  onNextLap,
+  onPlaying,
+  onSpeed,
+  onCall,
+  onSafetyCarCall,
+  onNewRace,
+}: Props) {
+  const { config, race, playing, speed, call, safetyCarCall = false } = view
   const { track, drivers, playerCar, seed } = config
   const now = race.history.at(-1)
   const finished = now?.lap === track.laps
@@ -146,6 +157,15 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
         <p role="status" className={now && !finished ? 'sr-only' : 'px-2 text-lg font-semibold'}>
           {status}
         </p>
+        {now && ready && (
+          <SafetyCar
+            track={track}
+            out={now.safetyCar !== null}
+            lap={nextSafetyCarLap(race, config)}
+            called={safetyCarCall}
+            onCall={onSafetyCarCall}
+          />
+        )}
         {outOn && !finished && (
           <p role="alert" className="rounded border border-alert p-3 text-alert">
             Your car retired on lap {outOn}. You can watch the rest of the race or start a new one.
@@ -176,6 +196,7 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
                 <PitCall
                   config={config}
                   cars={now.cars}
+                  safetyCar={now.safetyCar}
                   lap={nextPitLap(race, config)}
                   call={call}
                   onCall={onCall}

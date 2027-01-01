@@ -137,3 +137,11 @@ test('the line of a retired rival ends on its last lap, and it never looks like 
   expect(html).toMatch(/Lap 20: You: \+[\d.]+\. Nyberg: out\./)
   expect(html).toMatch(/<th scope="row">16<\/th><td>.*?<\/td><td>Out<\/td>/)
 })
+
+test('laps behind the safety car are shaded', () => {
+  // In this race it is out on laps 14 to 19.
+  const shaded = (laps: number) =>
+    [...show(race(laps, [], { ...config, seed: 1 })).matchAll(/<rect x="(\d+)"/g)].map((match) => Number(match[1]) + 1)
+  expect(shaded(13)).toEqual([])
+  expect(shaded(25)).toEqual([14, 15, 16, 17, 18, 19])
+})
