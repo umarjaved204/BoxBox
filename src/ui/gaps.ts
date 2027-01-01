@@ -1,12 +1,16 @@
 import type { CarId } from '../engine/types'
 import type { RaceView } from './raceState'
 
-/** Each car's gap to the leader in seconds. The index is the lap, starting with the grid. */
+/**
+ * Each car's gap to the leader in seconds. The index is the lap, starting with the grid.
+ * A retired car's list ends with the last lap it completed.
+ */
 export function gapsToLeader(history: RaceView['history']): Map<CarId, number[]> {
   const gaps = new Map<CarId, number[]>()
   for (const { cars } of history) {
     const leader = cars[0]?.totalTime ?? 0
-    for (const { id, totalTime } of cars) {
+    for (const { id, totalTime, retiredOnLap } of cars) {
+      if (retiredOnLap) continue
       const gap = totalTime - leader
       const list = gaps.get(id)
       if (list) list.push(gap)
@@ -24,9 +28,13 @@ export function gapScale(largest: number): { max: number; ticks: number[] } {
   return { max: count * step, ticks: Array.from({ length: count + 1 }, (_, index) => index * step) }
 }
 
-/** One lap in words, from both gaps to the leader. */
-export function lapSummary(lap: number, mine: number, theirs: number, rival: string): string {
-  const place = (gap: number) => (gap === 0 ? 'leading' : `+${gap.toFixed(3)}`)
+/** One lap in words, from both gaps to the leader. A car without a gap has retired. */
+export function lapSummary(lap: number, mine: number | undefined, theirs: number | undefined, rival: string): string {
+  const place = (gap?: number) => {
+    if (gap === undefined) return 'out'
+    return gap === 0 ? 'leading' : `+${gap.toFixed(3)}`
+  }
+  if (mine === undefined || theirs === undefined) return `Lap ${lap}: You: ${place(mine)}. ${rival}: ${place(theirs)}.`
   const difference = Math.abs(mine - theirs).toFixed(3)
   let result = `you are ${difference} s behind ${rival}`
   if (mine < theirs) result = `you are ${difference} s ahead of ${rival}`

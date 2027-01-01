@@ -24,6 +24,7 @@ const showView = (view: Partial<RunnerView>) =>
       onPlaying={noop}
       onSpeed={noop}
       onCall={noop}
+      onSafetyCarCall={noop}
       onNewRace={noop}
     />,
   )
@@ -188,4 +189,45 @@ test('the chart starts with the car ahead on the grid as the rival', () => {
   const pole = { ...config, playerCar: 1 }
   const html = showView({ config: pole, race: { ...base, history: [replay(pole, [], 0)] } })
   expect(html).toMatch(/<option value="2" selected="">Elin Stroud/)
+})
+
+// In this race, car 17 retires on lap 16 and the player on lap 30.
+const unlucky = { ...config, seed: 349 }
+const showUnlucky = (lap: number) =>
+  showView({ config: unlucky, race: { ...base, history: [replay(unlucky, [], lap)] } })
+
+test('a retired car is shown as out, at the bottom of the tower', () => {
+  const last = text(rows(showUnlucky(16)).at(-1) ?? '')
+  expect(last).toContain('|-|Oskar Nyberg|Copperline|, retired on lap 16|')
+  expect(last).toContain('|Out|-|-|')
+})
+
+test('when my car retires I can watch to the finish but not pit', () => {
+  const html = showUnlucky(30)
+  expect(html).toMatch(/role="alert"[^>]*>Your car retired on lap 30/)
+  expect(html).not.toContain('aria-label="Pit call"')
+  expect(disabled(html)).toEqual([])
+  const finish = showUnlucky(50)
+  expect(finish).toContain('Finished: you retired on lap 30')
+  expect(finish).not.toContain('penalty')
+})
+
+// Seed 1 has a safety car on laps 14 to 19.
+test('the safety car is announced with the cheaper stop, and cannot be called again', () => {
+  const out = showLap(13)
+  expect(out).toMatch(/role="status"[^>]*>Safety car: a stop on the next lap costs 12 s instead of 22 s</)
+  expect(text(out)).toContain('A stop costs 12 s.')
+  expect(out).not.toContain('Call safety car')
+  for (const lap of [12, 19]) {
+    expect(showLap(lap)).toMatch(/role="status"[^>]*>No safety car</)
+    expect(text(showLap(lap))).toContain('A stop costs 22 s.')
+  }
+})
+
+test('a called safety car says when it comes out, and it is too late before the final lap', () => {
+  const html = showView({ race: { ...base, history: [replay(config, [], 5)] }, safetyCarCall: true })
+  expect(html).toMatch(/role="status"[^>]*>Safety car called on lap 6, out from lap 7</)
+  expect(html).toContain('Cancel safety car')
+  expect(disabled(showLap(49))).toEqual(['Call safety car'])
+  expect(showLap(50)).not.toContain('Call safety car')
 })

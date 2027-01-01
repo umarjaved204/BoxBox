@@ -24,7 +24,7 @@ test('the landing page says it is unofficial and links to the race and the rules
   expect(html).toContain('href="#race"')
   expect(html).toContain('href="#how-it-works"')
   expect(html).toContain('id="how-it-works"')
-  expect(html).toContain('href="/?seed=1#race"')
+  expect(html).toContain('href="/?seed=9#race"')
 })
 
 test('the hero pictures exist', () => {

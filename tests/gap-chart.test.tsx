@@ -8,7 +8,7 @@ import type { CarId, Decision, RaceConfig, RaceState } from '../src/engine/types
 import { GapChart } from '../src/ui/GapChart'
 import { gapScale, gapsToLeader, lapSummary } from '../src/ui/gaps'
 
-const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
+const config: RaceConfig = { seed: 9, playerCar: 11, track, tyres, drivers }
 const pit = (lap: number): Decision => ({ lap, type: 'pit', compound: 'hard' })
 
 function race(laps: number, log: Decision[] = [], raceConfig = config): RaceState[] {
@@ -126,4 +126,22 @@ test('a rival changed during the race gets its whole line, label, stops and summ
   expect(after).toMatch(/Lap 30: you are [\d.]+ s (ahead of|behind) Varga/)
   expect(() => labelAbove(after, 'Varga')).not.toThrow()
   expect(after).not.toMatch(/Haddix(?!<\/option>)/)
+})
+
+test('the line of a retired rival ends on its last lap, and it never looks like the leader', () => {
+  // In this race, car 17 retires on lap 16.
+  const history = race(20, [], { ...config, seed: 349 })
+  const html = show(history, 17, { ...config, seed: 349 })
+  expect(lines(html).rival.at(-1)?.[0]).toBe(15)
+  expect(html).toMatch(/>Nyberg out</)
+  expect(html).toMatch(/Lap 20: You: \+[\d.]+\. Nyberg: out\./)
+  expect(html).toMatch(/<th scope="row">16<\/th><td>.*?<\/td><td>Out<\/td>/)
+})
+
+test('laps behind the safety car are shaded', () => {
+  // In this race it is out on laps 14 to 19.
+  const shaded = (laps: number) =>
+    [...show(race(laps, [], { ...config, seed: 1 })).matchAll(/<rect x="(\d+)"/g)].map((match) => Number(match[1]) + 1)
+  expect(shaded(13)).toEqual([])
+  expect(shaded(25)).toEqual([14, 15, 16, 17, 18, 19])
 })

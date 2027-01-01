@@ -15,7 +15,7 @@ const driver: Driver = {
 const config: RaceConfig = {
   seed: 1,
   playerCar: 0,
-  track: { id: 'test', name: 'Test', laps: 60, basePace: 80, wearFactor: 2, pitLoss: 20 },
+  track: { id: 'test', name: 'Test', laps: 60, basePace: 80, wearFactor: 2, pitLoss: 20, safetyCarPitLoss: 10 },
   tyres: {
     soft: { offset: 0, linear: 0.09, cliff: 14 },
     medium: { offset: 0.5, linear: 0.055, cliff: 23 },

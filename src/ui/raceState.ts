@@ -44,8 +44,8 @@ export function receiveReply(race: RaceView, reply: FromRaceWorker): RaceView {
   const current = race.waiting && reply.raceId === race.raceId && reply.requestId === race.lastRequestId
   if (!current) return race
   if (reply.type === 'error') return { ...race, waiting: false, error: reply.message }
-  const { lap, cars } = reply
-  return { ...race, waiting: false, error: undefined, history: [...race.history, { lap, cars }] }
+  const { lap, cars, safetyCar } = reply
+  return { ...race, waiting: false, error: undefined, history: [...race.history, { lap, cars, safetyCar }] }
 }
 
 /** After a crash no reply will come, so the race stays waiting and only a new race can follow. */
@@ -60,11 +60,22 @@ export function canRun(race: RaceView, laps: number): boolean {
   return lap !== undefined && lap < laps && !crashed
 }
 
-/** The lap a pit call made now would be for, or undefined if no stop is possible. */
-export function nextPitLap(race: RaceView, laps: number): number | undefined {
+/** The lap a call made now would be for, or undefined if it is too late for one. */
+export function nextCallLap(race: RaceView, laps: number): number | undefined {
   const last = race.history.at(-1)
   if (!last || !canRun(race, laps)) return undefined
   // A lap already sent to the worker can no longer be changed.
   const lap = last.lap + (race.waiting ? 2 : 1)
   return lap < laps ? lap : undefined
+}
+
+/** The same for a pit call, which a retired car cannot make. */
+export function nextPitLap(race: RaceView, { track, playerCar }: RaceConfig): number | undefined {
+  const player = race.history.at(-1)?.cars.find((car) => car.id === playerCar)
+  return player?.retiredOnLap ? undefined : nextCallLap(race, track.laps)
+}
+
+/** The same for a manual safety car, which does nothing while one is already out. */
+export function nextSafetyCarLap(race: RaceView, { track }: RaceConfig): number | undefined {
+  return race.history.at(-1)?.safetyCar ? undefined : nextCallLap(race, track.laps)
 }

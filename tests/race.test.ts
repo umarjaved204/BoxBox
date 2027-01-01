@@ -15,7 +15,8 @@ function runRace(config: RaceConfig, log: Decision[]): RaceState[] {
   let state = deepFreeze(createRace(deepFreeze(config)))
   const history = [state]
   while (state.lap < config.track.laps) {
-    const calls = deepFreeze(log.filter((call) => call.lap === state.lap + 1))
+    const out = state.cars.some((car) => car.id === config.playerCar && car.retiredOnLap)
+    const calls = deepFreeze(out ? [] : log.filter((call) => call.lap === state.lap + 1))
     state = deepFreeze(step(state, calls))
     history.push(state)
   }
@@ -60,13 +61,17 @@ test('the same inputs give the same race and never change', async () => {
   )
 })
 
-test('every lap keeps all the cars, sorted by total time', async () => {
+test('every lap keeps all the cars, sorted by total time with retired cars last', async () => {
   const ids = drivers.map((driver) => driver.id).sort((a, b) => a - b)
   await fc.assert(
     fc.property(seed, log, (seed, log) => {
       for (const { cars } of runRace(structuredClone({ ...config, seed }), log)) {
-        const times = cars.map((car) => car.totalTime)
+        const running = cars.filter((car) => !car.retiredOnLap)
+        const times = running.map((car) => car.totalTime)
         expect(times).toEqual(times.toSorted((a, b) => a - b))
+        expect(cars.slice(0, running.length)).toEqual(running)
+        const retiredOn = cars.slice(running.length).map((car) => car.retiredOnLap ?? NaN)
+        expect(retiredOn).toEqual(retiredOn.toSorted((a, b) => b - a))
         expect(cars.map((car) => car.id).sort((a, b) => a - b)).toEqual(ids)
       }
     }),
@@ -77,17 +82,20 @@ test('every lap keeps all the cars, sorted by total time', async () => {
 test('cars are at least 0.4 s apart on the grid and before pit loss on every lap', async () => {
   await fc.assert(
     fc.property(seed, log, (seed, log) => {
-      for (const { lap, cars } of runRace(structuredClone({ ...config, seed }), log)) {
+      const history = runRace(structuredClone({ ...config, seed }), log)
+      history.forEach(({ lap, cars }, index) => {
+        const stopCost = history[index - 1]?.safetyCar ? track.safetyCarPitLoss : track.pitLoss
         const times = cars
+          .filter((car) => !car.retiredOnLap)
           .map((car) => {
-            const pitLoss = car.pitLaps.includes(lap) ? track.pitLoss : 0
+            const pitLoss = car.pitLaps.includes(lap) ? stopCost : 0
             const penalty = lap === track.laps && car.usedCompounds.length < 2 ? 30 : 0
             return car.totalTime - pitLoss - penalty
           })
           .sort((a, b) => a - b)
         const gaps = times.slice(1).map((time, index) => time - (times[index] ?? NaN))
         expect(Math.min(...gaps)).toBeGreaterThanOrEqual(0.4 - 1e-8)
-      }
+      })
     }),
     { numRuns: 30 },
   )
@@ -116,12 +124,13 @@ test('every rival uses two compounds, and a stop after that pays back', async ()
 
       history.forEach(({ lap, cars }, index) => {
         for (const car of cars) {
-          if (car.id === config.playerCar) continue
+          if (car.id === config.playerCar || car.retiredOnLap) continue
           if (lap === laps) expect(car.usedCompounds.length).toBeGreaterThanOrEqual(2)
           const before = history[index - 1]?.cars.find(({ id }) => id === car.id)
           if (!before || !car.pitLaps.includes(lap) || before.usedCompounds.length < 2) continue
           const left = laps - lap
-          expect(pitLoss + time(car.compound, 0, left)).toBeLessThan(
+          const cost = history[index - 1]?.safetyCar ? track.safetyCarPitLoss : pitLoss
+          expect(cost + time(car.compound, 0, left)).toBeLessThan(
             time(before.compound, before.tyreAge + 1, left),
           )
         }
@@ -137,6 +146,7 @@ test('a player call never changes what rivals do on the same lap', async () => {
   await fc.assert(
     fc.property(seed, compound, (seed, compound) => {
       for (const state of runRace(structuredClone({ ...config, seed }), []).slice(0, track.laps - 1)) {
+        if (state.cars.some((car) => car.id === 1 && car.retiredOnLap)) break
         const call: Decision = { lap: state.lap + 1, type: 'pit', compound }
         expect(rivalStops(step(state, [call]))).toEqual(rivalStops(step(state, [])))
       }

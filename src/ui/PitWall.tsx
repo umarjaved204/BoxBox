@@ -5,7 +5,8 @@ import { GapChart } from './GapChart'
 import { NewRaceDialog } from './NewRaceDialog'
 import { PitCall } from './PitCall'
 import { SPEEDS, type RunnerView, type Speed } from './raceRunner'
-import { canRun, nextPitLap } from './raceState'
+import { canRun, nextPitLap, nextSafetyCarLap } from './raceState'
+import { SafetyCar } from './SafetyCar'
 import { useSpaceKey } from './spaceKey'
 import { TimingTower } from './TimingTower'
 
@@ -18,16 +19,28 @@ interface Props {
   onPlaying: (playing: boolean) => void
   onSpeed: (speed: Speed) => void
   onCall: (compound?: Compound) => void
+  onSafetyCarCall: (called: boolean) => void
   onNewRace: (seed?: number) => void
 }
 
-export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCall, onNewRace }: Props) {
-  const { config, race, playing, speed, call } = view
+export function PitWall({
+  view,
+  seedProblem,
+  onNextLap,
+  onPlaying,
+  onSpeed,
+  onCall,
+  onSafetyCarCall,
+  onNewRace,
+}: Props) {
+  const { config, race, playing, speed, call, safetyCarCall = false } = view
   const { track, drivers, playerCar, seed } = config
   const now = race.history.at(-1)
   const finished = now?.lap === track.laps
   const ready = canRun(race, track.laps)
-  const position = now && `P${now.cars.findIndex((car) => car.id === playerCar) + 1} of ${drivers.length}`
+  const player = now?.cars.find((car) => car.id === playerCar)
+  const outOn = player?.retiredOnLap
+  const position = now && (outOn ? 'Out' : `P${now.cars.findIndex((car) => car.id === playerCar) + 1} of ${drivers.length}`)
 
   const [tab, setTab] = useState<(typeof tabs)[number]>('Tower')
   // The car ahead on the grid, which is the first one to undercut. From pole, the car behind.
@@ -40,10 +53,10 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
 
   // Screen readers read this out when it changes, so it stays the same while laps are playing.
   let status = race.error ? 'Race not started' : 'Starting the race'
-  if (now) status = playing ? 'Playing' : `Lap ${now.lap} of ${track.laps}, you are ${position}`
-  if (now && finished) {
-    status = `Finished: you are ${position}`
-    if (now.cars.some((car) => car.id === playerCar && car.usedCompounds.length < 2)) {
+  if (now) status = playing ? 'Playing' : `Lap ${now.lap} of ${track.laps}, you are ${outOn ? 'out' : position}`
+  if (player && finished) {
+    status = outOn ? `Finished: you retired on lap ${outOn}` : `Finished: you are ${position}`
+    if (!outOn && player.usedCompounds.length < 2) {
       status += `, with a ${COMPOUND_PENALTY} s penalty for using only one compound`
     }
   }
@@ -144,6 +157,20 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
         <p role="status" className={now && !finished ? 'sr-only' : 'px-2 text-lg font-semibold'}>
           {status}
         </p>
+        {now && ready && (
+          <SafetyCar
+            track={track}
+            out={now.safetyCar !== null}
+            lap={nextSafetyCarLap(race, config)}
+            called={safetyCarCall}
+            onCall={onSafetyCarCall}
+          />
+        )}
+        {outOn && !finished && (
+          <p role="alert" className="rounded border border-alert p-3 text-alert">
+            Your car retired on lap {outOn}. You can watch the rest of the race or start a new one.
+          </p>
+        )}
         {race.error && (
           <p role="alert" className="rounded border border-alert p-3 text-alert">
             {race.error}
@@ -165,11 +192,12 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
                 {/* The key makes a new race forget the lap picked in the old one. */}
                 <GapChart key={race.raceId} config={config} history={race.history} rival={rival} onRival={setRival} />
               </div>
-              {ready && (
+              {ready && !outOn && (
                 <PitCall
                   config={config}
                   cars={now.cars}
-                  lap={nextPitLap(race, track.laps)}
+                  safetyCar={now.safetyCar}
+                  lap={nextPitLap(race, config)}
                   call={call}
                   onCall={onCall}
                 />

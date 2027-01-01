@@ -9,7 +9,7 @@ const tyres: Record<Compound, TyreParams> = tyreData
 
 test('the track has a whole number of laps and positive times', () => {
   expect(Number.isInteger(track.laps)).toBe(true)
-  for (const value of [track.laps, track.basePace, track.wearFactor, track.pitLoss]) {
+  for (const value of [track.laps, track.basePace, track.wearFactor, track.pitLoss, track.safetyCarPitLoss]) {
     expect(value).toBeGreaterThan(0)
   }
 })

@@ -152,10 +152,12 @@ Early attempts work so often at 14 because rivals on younger tyres may not answe
 
 At 14, the best moment is just before the rival may answer, and going too early costs places later. At 12 that choice disappears.
 
+These figures are from before 4.1, without safety cars or retirements, which will move them.
+
 ## 29. The player drives car 11, Anton Brisk
 Measured over 60 seeds for each car on the first track. An attempt is a first stop on laps 8 to 30, within 2.5 s of a car ahead that has not stopped and then stops within 5 laps. It works if the player is ahead one lap after the rival's stop.
 
-For car 11, 44% of attempts worked, and 59 of 60 races had at least one. Across all cars it was 23%. Car 13 had a higher share, 59%, but a chance in only 20 races. One race can hold several attempts, so these are guides, not exact odds. A car picker can come later.
+For car 11, 44% of attempts worked, and 59 of 60 races had at least one. Across all cars it was 23%. Car 13 had a higher share, 59%, but a chance in only 20 races. One race can hold several attempts, so these are guides, not exact odds. They are also from before 4.1 added safety cars. A car picker can come later.
 
 ## 30. The gap chart uses SVG, not Canvas
 It has only 20 lines of 51 points. SVG resizes by itself, stays sharp and can be tested without a browser. Canvas would need extra code for all three.
@@ -186,6 +188,40 @@ The choices are radio buttons, not toggle buttons, so Space still plays or pause
 There are only two screens. A hash works with Back and reload, and needs no router package or server rule. Links with `?seed=` skip the landing page, so shared races still open directly.
 
 ## 38. The landing page shows a car and a real race
-The car in the hero is fictional, with no logos or lettering. The chart below it is a real simulated race, seed 1, where boxing on lap 16 undercuts Haddix and lap 17 is too late. `tests/undercut.test.ts` checks both, so a change to the engine cannot quietly make the text wrong.
+The car in the hero is fictional, with no logos or lettering. The chart below it is a real simulated race, seed 9 since 4.1 (decision 41), where boxing on lap 16 undercuts Haddix and lap 17 is too late. `tests/undercut.test.ts` checks both, so a change to the engine cannot quietly make the text wrong.
 
 The page does not mention leaderboards, rewind or other tracks until they exist.
+
+## 39. The field closes up from the second safety car lap
+The first design closed it up on the first lap too. The 12 s stop was then added to a pack that was already tight, so a safety car stop finished worse than an earlier one. Measured in a prototype over 325 races where the safety car first came out on laps 17 to 30, with one stop for hards:
+
+| The player's only stop | Average finish, closing up at once | Average finish, gaps held for one lap |
+|---|---|---|
+| Lap 16, before the safety car | 8.2 | 10.0 |
+| First safety car lap | 10.0 | **7.1** |
+| Third safety car lap | 14.7 | 14.8 |
+| Two laps after it ends | 16.5 | 17.4 |
+
+The cost is that stopping on the first safety car lap is usually right. The choice is in the laps before it: stop now, or wait and hope.
+
+## 40. No car laps faster than its own pace behind the safety car
+Closing a gap of more than about 57 s by 70% in one lap needs a lap faster than the car can drive. The prototype produced one of 81 s on a 90 s track. A car far back now takes more laps to reach the pack.
+
+## 41. The example race is seed 9 (updates 38)
+With the 4.1 rules, seed 1 has a safety car on laps 14 to 19, so its undercut no longer works. In seed 9, boxing on lap 16 still beats Haddix, lap 17 is still too late, and the race has no safety car or retirement. Links with `?seed=` from before 4.1 now give different races.
+
+## 42. Comparing runs needs no worker message
+Planned for 4.3. The page already holds every lap of the run that is rewound, so it can keep that run and show it next to the new one. This replaces the planned `compare` message, which would have replayed two logs.
+
+## 43. The forecast is a rain front
+Planned for 4.4. A forecast made from the real future would leak it. Instead, a front appears with an estimate of when it arrives, and later draws decide whether it is late or misses. The state holds only what everyone can see now.
+
+## 44. 4.4 is split in two
+4.4a adds the weather rules with the chance of rain at 0, so the live site does not change. 4.4b adds the screen and turns rain on. Together they would be too large for one pull request.
+
+## 45. For Stage 6: which runs may rank, and what a replay proves
+Nothing is built for this yet. It adds to decision 16.
+
+- A rewound run, or a run with a manual safety car, must not rank as a normal run.
+- A manual safety car is in the decision log, so the server can see it. A rewind is not: the log of a rewound run looks like any other. Stage 6 has to decide how to tell them apart, without trusting the browser.
+- Seeds can be studied in advance. Replaying a log proves that the run is valid, not that it was played blind.

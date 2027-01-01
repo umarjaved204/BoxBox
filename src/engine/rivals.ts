@@ -1,3 +1,4 @@
+import { pitLoss } from './safetycar'
 import { stintTime, tyreWear } from './tyres'
 import type { CarState, Compound, Driver, RaceConfig, RaceState } from './types'
 
@@ -8,6 +9,8 @@ const NO_STOP_LAPS = 5
 const COVER_WINDOW = 2.5
 /** Tyre age in laps from which a rival covers a stop. */
 const COVER_MIN_AGE = 14
+/** Tyre age in laps from which a rival takes a cheap stop under the safety car. */
+const SAFETY_CAR_MIN_AGE = 10
 
 /** The compound with the lowest predicted time over `laps`. Ties go to the softer one. */
 export function bestCompound(
@@ -25,6 +28,8 @@ export function bestCompound(
 /**
  * Whether a car that was behind this one stopped on the previous lap and could now undercut it.
  * A gap of the pit loss or less means the car was already ahead.
+ * Always uses the normal pit loss: after a cheap stop under the safety car, a rival on tyres this old
+ * has already had the same chance.
  */
 function underThreat({ config, lap, cars }: RaceState, car: CarState): boolean {
   if (car.tyreAge < COVER_MIN_AGE) return false
@@ -47,12 +52,13 @@ export function rivalStop(state: RaceState, car: CarState, driver: Driver): Comp
   if (lapsLeft < NO_STOP_LAPS) return undefined
 
   const worn = tyreWear(tyres[car.compound], car.tyreAge, track.wearFactor) >= driver.wearLimit
-  if (!worn && !underThreat(state, car)) return undefined
+  const cheapStop = state.safetyCar !== null && car.tyreAge >= SAFETY_CAR_MIN_AGE
+  if (!worn && !cheapStop && !underThreat(state, car)) return undefined
 
   const compound = bestCompound(state.config, car.usedCompounds, lapsLeft)
   if (mustStop) return compound
   // Any further stop is optional, so it has to pay back.
-  const stop = track.pitLoss + stintTime(tyres[compound], 0, lapsLeft, track.wearFactor)
+  const stop = pitLoss(state) + stintTime(tyres[compound], 0, lapsLeft, track.wearFactor)
   const stay = stintTime(tyres[car.compound], car.tyreAge + 1, lapsLeft, track.wearFactor)
   return stop < stay ? compound : undefined
 }

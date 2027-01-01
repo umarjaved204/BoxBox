@@ -35,6 +35,7 @@ export function App({ search }: { search: string }) {
       onPlaying={runner.setPlaying}
       onSpeed={runner.setSpeed}
       onCall={runner.setCall}
+      onSafetyCarCall={runner.setSafetyCarCall}
       onNewRace={newRace}
     />
   )

@@ -19,6 +19,8 @@ export interface Track {
   basePace: number
   wearFactor: number
   pitLoss: number
+  /** Pit loss on a lap run behind the safety car. */
+  safetyCarPitLoss: number
 }
 
 export interface Driver {
@@ -51,14 +53,24 @@ export interface CarState {
   tyreAge: number
   usedCompounds: Compound[]
   pitLaps: number[]
+  /** The lap it retired on and did not complete. Missing while the car is running. */
+  retiredOnLap?: number
+}
+
+export interface SafetyCar {
+  /** Laps run behind it so far. */
+  lapsRun: number
 }
 
 export interface RaceState {
   config: RaceConfig
   /** Laps completed. 0 is the grid. */
   lap: number
-  /** In running order. */
+  /** In running order, then retired cars, latest first. */
   cars: CarState[]
+  /** Whether the safety car is out on the next lap. Never says when it will leave. */
+  safetyCar: SafetyCar | null
 }
 
-export type Decision = { lap: number; type: 'pit'; compound: Compound }
+/** A safety car called on a lap comes out on the next one. */
+export type Decision = { lap: number; type: 'pit'; compound: Compound } | { lap: number; type: 'safetyCar' }

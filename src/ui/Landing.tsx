@@ -8,7 +8,7 @@ import { primaryLink, secondaryLink } from './links'
 import { TyreBadge } from './TyreBadge'
 
 /** In this race, boxing on lap 16 undercuts Haddix and lap 17 is too late (tests/undercut.test.ts). */
-const example = { config: raceConfig(1), rival: 10, lap: 16 }
+const example = { config: raceConfig(9), rival: 10, lap: 16 }
 const { track, tyres, drivers } = example.config
 
 const compounds: { compound: Compound; name: string; use: string }[] = [
@@ -75,6 +75,14 @@ export function Landing() {
             <Topic title="The undercut">
               If you are stuck behind a car, stop first. Your new tyres are faster than its old ones, so you can be
               ahead once it has stopped too. Stop too late and it stays in front.
+            </Topic>
+            <Topic title="Safety car">
+              A retirement or an incident can bring out the safety car from the next lap. Nobody can pass, and a stop
+              costs {track.safetyCarPitLoss} s instead of {track.pitLoss} s. Gaps hold on its first lap, then close up,
+              so stop early. You can also call one yourself and see what it does to the race.
+            </Topic>
+            <Topic title="Retirements">
+              Any car can break down, including yours. Pit calls never change who retires, or when.
             </Topic>
           </div>
           <dl className="grid gap-3 sm:grid-cols-3">

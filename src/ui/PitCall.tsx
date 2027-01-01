@@ -1,6 +1,7 @@
-import type { CarState, Compound, RaceConfig } from '../engine/types'
+import { pitLoss } from '../engine/safetycar'
+import type { CarState, Compound, RaceConfig, RaceState } from '../engine/types'
 import { useCallKeys } from './callKey'
-import { rejoin } from './rejoin'
+import { closeUp, rejoin } from './rejoin'
 import { TyreBadge } from './TyreBadge'
 
 const choices = [
@@ -13,18 +14,20 @@ const choices = [
 interface Props {
   config: RaceConfig
   cars: CarState[]
+  safetyCar: RaceState['safetyCar']
   /** The lap a call would be for. Undefined when it is too late to stop. */
   lap?: number
   call?: Compound
   onCall: (compound?: Compound) => void
 }
 
-export function PitCall({ config, cars, lap, call, onCall }: Props) {
+export function PitCall({ config, cars, safetyCar, lap, call, onCall }: Props) {
   const { track, tyres, drivers, playerCar } = config
   const open = lap !== undefined
   useCallKeys(open, onCall)
 
-  const { position, behind } = rejoin(cars, playerCar, track.pitLoss)
+  const cost = pitLoss({ config, safetyCar })
+  const { position, behind } = rejoin(safetyCar ? closeUp(cars, track, safetyCar) : cars, playerCar, cost)
   const rival = drivers.find(({ id }) => id === behind)?.name
   const needsCompound = cars.some(({ id, usedCompounds }) => id === playerCar && usedCompounds.length < 2)
 
@@ -68,7 +71,7 @@ export function PitCall({ config, cars, lap, call, onCall }: Props) {
         </fieldset>
         {open && (
           <p className="text-xs text-muted">
-            A stop costs {track.pitLoss} s. If nobody else stops, you rejoin about P{position}
+            A stop costs {cost} s. If nobody else stops, you rejoin about P{position}
             {rival && `, behind ${rival}`}.{' '}
             {needsCompound && <strong className="text-ink">You still need a second compound. </strong>}
             *Before wear speeds up.

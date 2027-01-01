@@ -6,7 +6,7 @@ import { TyreBadge } from './TyreBadge'
 interface Props {
   config: RaceConfig
   lap: number
-  /** In running order. */
+  /** In running order, then retired cars. */
   cars: CarState[]
 }
 
@@ -15,6 +15,7 @@ export function TimingTower({ config, lap, cars }: Props) {
   const teams = [...new Set(drivers.map((driver) => driver.team))]
 
   function status(car: CarState) {
+    if (car.retiredOnLap) return `retired on lap ${car.retiredOnLap}`
     if (lap === track.laps && car.usedCompounds.length < 2) return `+${COMPOUND_PENALTY} s penalty`
     return car.pitLaps.includes(lap) ? 'Pit' : ''
   }
@@ -43,11 +44,12 @@ export function TimingTower({ config, lap, cars }: Props) {
               const driver = drivers.find(({ id }) => id === car.id)
               const isPlayer = car.id === playerCar
               const ahead = cars[index - 1]
+              const out = car.retiredOnLap !== undefined
               const leader = cars[0]
               const hue = (teams.indexOf(driver?.team ?? '') * 360) / teams.length
               return (
                 <tr key={car.id} className={`border-b border-line last:border-0 ${isPlayer ? 'bg-accent/25' : ''}`}>
-                  <td className="text-right font-mono">{index + 1}</td>
+                  <td className="text-right font-mono">{out ? '-' : index + 1}</td>
                   <th scope="row" className="text-left font-medium">
                     <span
                       aria-hidden="true"
@@ -67,10 +69,10 @@ export function TimingTower({ config, lap, cars }: Props) {
                     {car.tyreAge}
                   </td>
                   <td className="text-right font-mono">
-                    {ahead && leader ? gapText(car.totalTime - leader.totalTime) : 'Leader'}
+                    {out ? 'Out' : ahead && leader ? gapText(car.totalTime - leader.totalTime) : 'Leader'}
                   </td>
-                  <td className="text-right font-mono">{ahead ? gapText(car.totalTime - ahead.totalTime) : '-'}</td>
-                  <td className="hidden text-right font-mono sm:table-cell">{lap === 0 ? '-' : lapTimeText(car.lastLapTime)}</td>
+                  <td className="text-right font-mono">{ahead && !out ? gapText(car.totalTime - ahead.totalTime) : '-'}</td>
+                  <td className="hidden text-right font-mono sm:table-cell">{lap === 0 || out ? '-' : lapTimeText(car.lastLapTime)}</td>
                   <td className="hidden text-right font-mono sm:table-cell">{car.pitLaps.length}</td>
                 </tr>
               )
