@@ -135,3 +135,17 @@ At 10 or 12 laps, covering pulled medium and hard starters in soon after the sof
 The trade-offs are about 39 passes per race, and an easier undercut against rivals on tyres 10 to 13 laps old. Most passes come from cars that have stopped catching cars that have not. The driver list stays as it is, although its four hard starters are the main reason for the high count: with them on mediums, and covering from 10 laps, it was 15.
 
 Review this after playtesting in Stage 3.
+
+## 29. The player drives car 11, Anton Brisk
+Measured over 60 seeds for each car on the first track. An attempt is a first stop on laps 8 to 30, within 2.5 s of a car ahead that has not stopped and then stops within 5 laps. It works if the player is ahead one lap after the rival's stop.
+
+For car 11, 44% of attempts worked, and 59 of 60 races had at least one. Across all cars it was 23%. Car 13 had a higher share, 59%, but a chance in only 20 races. One race can hold several attempts, so these are guides, not exact odds. A car picker can come later.
+
+## 30. The gap chart uses SVG, not Canvas
+It has only 20 lines of 51 points. SVG resizes by itself, stays sharp and can be tested without a browser. Canvas would need extra code for all three.
+
+## 31. The config is sent to the worker once
+The first design sent it back inside every race state. It never changes during a race, so the worker keeps it and replies carry only the lap and the cars. Race and request IDs let the page ignore replies that are out of date.
+
+## 32. Stage 3 includes the design and a landing page
+The pit wall gets its final colours, fonts and phone layout as it is built, instead of in 7.1, so the screens are not built twice. 3.2 is split in two to keep the pull requests small, and 3.5 adds a landing page once the pit wall works.

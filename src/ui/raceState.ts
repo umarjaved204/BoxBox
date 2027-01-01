@@ -1,0 +1,49 @@
+import type { Decision, RaceConfig, RaceState } from '../engine/types'
+import type { FromRaceWorker, ToRaceWorker } from '../worker/messages'
+
+/** The race as the page knows it. */
+export interface RaceView {
+  raceId: number
+  lastRequestId: number
+  /** True from sending a request until its reply. Only one request runs at a time. */
+  waiting: boolean
+  /** One entry per lap, starting with the grid. Empty until the race starts. */
+  history: Omit<RaceState, 'config'>[]
+  error?: string
+}
+
+/** Starts a race. Replies for the previous one no longer count, even if a lap is in flight. */
+export function startRace(
+  previous: RaceView | undefined,
+  config: RaceConfig,
+): { race: RaceView; message: ToRaceWorker } {
+  const raceId = (previous?.raceId ?? 0) + 1
+  const requestId = (previous?.lastRequestId ?? 0) + 1
+  return {
+    race: { raceId, lastRequestId: requestId, waiting: true, history: [] },
+    message: { raceId, requestId, type: 'start', config },
+  }
+}
+
+/** Asks for the next lap. There is no message to send while another request is in flight. */
+export function advanceRace(
+  race: RaceView,
+  decisions: Decision[],
+): { race: RaceView; message?: ToRaceWorker } {
+  if (race.waiting) return { race }
+  const { raceId } = race
+  const requestId = race.lastRequestId + 1
+  return {
+    race: { ...race, lastRequestId: requestId, waiting: true },
+    message: { raceId, requestId, type: 'advance', decisions },
+  }
+}
+
+/** Applies a reply, or returns the same race if the reply is not for the request in flight. */
+export function receiveReply(race: RaceView, reply: FromRaceWorker): RaceView {
+  const current = race.waiting && reply.raceId === race.raceId && reply.requestId === race.lastRequestId
+  if (!current) return race
+  if (reply.type === 'error') return { ...race, waiting: false, error: reply.message }
+  const { lap, cars } = reply
+  return { ...race, waiting: false, error: undefined, history: [...race.history, { lap, cars }] }
+}

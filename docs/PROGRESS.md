@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 2.8 done.
-**Next:** 3.1
+**Now:** 3.1 done.
+**Next:** 3.2a
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -29,10 +29,12 @@ Done when: a push runs all checks and the live URL loads.
 Done when: the same seed and decisions give an identical full-race result, and property tests pass.
 
 ## Stage 3: playable pit wall
-- [ ] 3.1 Worker message protocol
-- [ ] 3.2 Timing tower and race controls
+- [x] 3.1 Worker message protocol
+- [ ] 3.2a Theme, header, timing tower, Next lap and seed
+- [ ] 3.2b Play and Pause, speeds, New race, Space key and phone layout
 - [ ] 3.3 Pit call and tyre choice
-- [ ] 3.4 Gap chart
+- [ ] 3.4 Gap chart, and review decision 28 after playtesting
+- [ ] 3.5 Landing page and How it works
 
 Done when: you can finish a race in the browser, and an undercut can succeed or fail.
 
@@ -63,7 +65,7 @@ Done when: the screen stays responsive and the measured speed is in the README.
 Done when: a saved race loads on another device and a faked score is rejected.
 
 ## Stage 7: polish and release
-- [ ] 7.1 Visual design, animation, mobile layout
+- [ ] 7.1 Final visual polish and animation
 - [ ] 7.2 Accessibility and end-to-end tests
 - [ ] 7.3 README, architecture notes, demo video
 

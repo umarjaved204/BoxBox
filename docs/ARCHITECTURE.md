@@ -222,21 +222,36 @@ Nothing here is built yet. Exact values and formulas are settled in the 4.4 plan
 
 Every race state points to the config it was created with, so never change a config once a race uses it. Messages to a worker are copied, which keeps the live race separate from the UI.
 
-There are two workers. The race worker owns the config and log of the live race. The prediction worker handles only Monte Carlo runs, and cancelling means terminating it and starting a new one.
+The race worker owns the config, state and log of the live race. Its messages are in `src/worker/messages.ts`:
 
 ```ts
-type ToRaceWorker =
-  | { id: number; type: 'start'; config: RaceConfig }
-  | { id: number; type: 'advance'; decisions: Decision[] }
-  | { id: number; type: 'rewind'; toLap: number }
-  | { id: number; type: 'compare'; logs: [Decision[], Decision[]] }
+type Ids = { raceId: number; requestId: number }
 
-type FromRaceWorker =
-  | { id: number; type: 'race'; history: RaceState[]; log: Decision[] }  // reply to start and rewind
-  | { id: number; type: 'lap'; state: RaceState; log: Decision[] }       // reply to advance
-  | { id: number; type: 'comparison'; histories: [RaceState[], RaceState[]] }
-  | { id: number; type: 'error'; message: string }
+type ToRaceWorker = Ids &
+  ({ type: 'start'; config: RaceConfig } | { type: 'advance'; decisions: Decision[] })
 
+type FromRaceWorker = Ids &
+  ({ type: 'lap'; lap: number; cars: CarState[] } | { type: 'error'; message: string })
+```
+
+- The config is sent once, in `start`. No other message or reply contains it.
+- `lap` answers both requests. After a start, it is the grid at lap 0. The page keeps every lap it receives as the race history.
+- A failed request leaves the race and log unchanged.
+- `handleMessage` in `race.ts` does the work and `race.worker.ts` connects it to the browser, so tests need no real worker.
+
+The page side is in `src/ui/raceState.ts`, as pure functions, and `useRace.ts` connects them to React:
+
+- Only one request is in flight at a time. Asking for another lap while waiting sends nothing.
+- A new race can start at any time, and replaces the request in flight.
+- Each reply repeats the IDs of its request. It counts only if both match the request in flight, so a late reply from an old race is ignored.
+
+### Planned messages
+
+Milestone 4.2 adds `rewind` (to a lap) and 4.3 adds `compare` (two logs, answered with two histories).
+
+Stage 5 adds a second worker for Monte Carlo runs only. Cancelling means terminating it and starting a new one.
+
+```ts
 type ToPredictionWorker =
   { id: number; type: 'predict'; state: RaceState; plan: Decision[]; runs: number }
 
@@ -245,8 +260,6 @@ type FromPredictionWorker =
   | { id: number; type: 'result'; positionCounts: Record<CarId, number[]> }
   | { id: number; type: 'error'; message: string }
 ```
-
-Each reply carries the `id` of its request, so the UI can ignore results that are out of date.
 
 ## Server (Stage 6)
 
