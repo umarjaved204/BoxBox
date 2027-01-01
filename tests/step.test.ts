@@ -87,3 +87,38 @@ test('a stop for the same compound does not count as a second one', () => {
   const after = step(createRace(config), [{ lap: 1, type: 'pit', compound: 'soft' }])
   expect(findCar(after, 1)).toMatchObject({ tyreAge: 0, usedCompounds: ['soft'], pitLaps: [1] })
 })
+
+test('a pit call for the wrong lap is rejected', () => {
+  const race = createRace(config)
+  expect(() => step(race, [{ lap: 2, type: 'pit', compound: 'hard' }])).toThrow('this is lap 1')
+})
+
+test('two pit calls on one lap are rejected', () => {
+  const race = createRace(config)
+  const call = { lap: 1, type: 'pit', compound: 'hard' } as const
+  expect(() => step(race, [call, call])).toThrow('Only one pit call')
+})
+
+test('a pit call on the final lap is rejected', () => {
+  const race: RaceState = { ...createRace(config), lap: track.laps - 1 }
+  const call = { lap: track.laps, type: 'pit', compound: 'hard' } as const
+  expect(() => step(race, [call])).toThrow('final lap')
+})
+
+test.each(['ultra', 'constructor'])('a pit call for the unknown compound "%s" is rejected', (name) => {
+  const race = createRace(config)
+  const compound = name as 'soft' // A log from the browser can hold any string.
+  expect(() => step(race, [{ lap: 1, type: 'pit', compound }])).toThrow('Unknown compound')
+})
+
+test('a pit call for a car that is not in the race is rejected', () => {
+  const race = createRace({ ...config, playerCar: 99 })
+  expect(() => step(race, [{ lap: 1, type: 'pit', compound: 'hard' }])).toThrow('Car 99 is not in the race')
+})
+
+test('no lap can run after the finish', () => {
+  const race: RaceState = { ...createRace(config), lap: track.laps }
+  const call = { lap: track.laps + 1, type: 'pit', compound: 'hard' } as const
+  expect(() => step(race, [])).toThrow('has finished')
+  expect(() => step(race, [call])).toThrow('has finished')
+})
