@@ -1,7 +1,8 @@
 import { useState, type PointerEvent } from 'react'
-import type { CarId, RaceConfig } from '../engine/types'
+import type { CarId, Decision, RaceConfig } from '../engine/types'
 import { gapScale, gapsToLeader, lapSummary } from './gaps'
 import type { RaceView } from './raceState'
+import { Rewind } from './Rewind'
 
 interface Props {
   config: RaceConfig
@@ -9,9 +10,11 @@ interface Props {
   history: RaceView['history']
   rival: CarId
   onRival: (rival: CarId) => void
+  /** Left out when this race cannot be rewound. */
+  rewind?: { calls: Decision[]; onRewind: (lap: number) => void }
 }
 
-export function GapChart({ config, history, rival, onRival }: Props) {
+export function GapChart({ config, history, rival, onRival, rewind }: Props) {
   const { track, drivers, playerCar } = config
   const last = history.length - 1
   const [hovered, setHovered] = useState<number>()
@@ -46,9 +49,13 @@ export function GapChart({ config, history, rival, onRival }: Props) {
     return Math.min(last, Math.max(0, Math.round(((event.clientX - left) / width) * track.laps)))
   }
 
+  /** The latest lap is not a pick, so the chart goes on following the race. */
+  const pick = (lap: number) => setPicked(lap < last ? lap : undefined)
+
   function onPointer(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === 'mouse') setHovered(lapAt(event))
-    else setPicked(lapAt(event)) // A touch has no hover, so the lap stays after the finger lifts.
+    // A click picks the lap. A touch has no hover, so it always does.
+    if (event.pointerType !== 'mouse' || event.type === 'pointerdown') pick(lapAt(event))
   }
 
   return (
@@ -173,14 +180,21 @@ export function GapChart({ config, history, rival, onRival }: Props) {
           min={0}
           max={track.laps}
           value={lap}
-          onChange={(event) => {
-            const value = Number(event.target.value)
-            setPicked(value < last ? value : undefined)
-          }}
+          onChange={(event) => pick(Number(event.target.value))}
         />
       </div>
 
       <p className="text-sm">{summary}</p>
+      {rewind && (
+        <Rewind
+          lap={picked !== undefined && picked < last ? picked : undefined}
+          calls={rewind.calls}
+          onRewind={(lap) => {
+            setPicked(undefined)
+            rewind.onRewind(lap)
+          }}
+        />
+      )}
       <p className="mt-1 text-xs text-muted">
         Thick line: you. Dashed line: {rivalName}. Thin lines: other cars, which can run off the bottom. When the leader
         pits, every gap jumps.{safetyCarLaps.length > 0 && ' Yellow laps are behind the safety car.'}
