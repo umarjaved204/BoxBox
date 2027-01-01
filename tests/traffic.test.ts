@@ -1,3 +1,4 @@
+import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { applyTraffic, passChance } from '../src/engine/traffic'
 import type { CarState } from '../src/engine/types'
@@ -133,4 +134,40 @@ test('a car is compared with the time of the car ahead after its push back', () 
     [4, 90.2],
     [1, 90.6],
   ])
+})
+
+// Cars in running order, each with a random gap, lap time and draw.
+const field = fc.array(
+  fc.record({
+    gap: fc.double({ min: 0, max: 3, noNaN: true }),
+    cleanTime: fc.double({ min: 88, max: 95, noNaN: true }),
+    luck: fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }),
+  }),
+  { minLength: 1, maxLength: 20 },
+)
+
+test('traffic only slows cars, keeps them all and allows a pass only with enough pace', async () => {
+  await fc.assert(
+    fc.property(field, (cars) => {
+      let start = 0
+      const entries = cars.map(({ gap, cleanTime }, index) => {
+        start += gap
+        const item = entry(index, start, cleanTime)
+        Object.freeze(item.car)
+        return Object.freeze(item)
+      })
+      const result = applyTraffic(Object.freeze(entries) as typeof entries, (id) => cars[id]?.luck ?? NaN)
+
+      expect(result.map(({ car }) => car.id).sort((a, b) => a - b)).toEqual(cars.map((_, id) => id))
+      result.forEach((runner, place) => {
+        expect(runner.lapTime).toBeGreaterThanOrEqual(runner.cleanTime)
+        // A car now behind this one that started ahead of it was passed.
+        for (const passed of result.slice(place + 1)) {
+          if (passed.car.id < runner.car.id) {
+            expect(passed.cleanTime - runner.cleanTime).toBeGreaterThan(0.3)
+          }
+        }
+      })
+    }),
+  )
 })
