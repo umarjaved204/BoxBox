@@ -1,0 +1,125 @@
+import { useState, type ReactNode } from 'react'
+import { COMPOUND_PENALTY, createRace, step } from '../engine/step'
+import type { Compound } from '../engine/types'
+import { raceConfig } from './App'
+import { GapChart } from './GapChart'
+import { Hero } from './Hero'
+import { primaryLink, secondaryLink } from './links'
+import { TyreBadge } from './TyreBadge'
+
+/** In this race, boxing on lap 16 undercuts Haddix and lap 17 is too late (tests/undercut.test.ts). */
+const example = { config: raceConfig(1), rival: 10, lap: 16 }
+const { track, tyres, drivers } = example.config
+
+const compounds: { compound: Compound; name: string; use: string }[] = [
+  { compound: 'soft', name: 'Soft', use: 'Fastest when new, but wears out first.' },
+  { compound: 'medium', name: 'Medium', use: 'Between the other two.' },
+  { compound: 'hard', name: 'Hard', use: 'Slowest when new, but lasts longest.' },
+]
+
+function exampleRace() {
+  let state = createRace(example.config)
+  const history = [state]
+  while (state.lap < track.laps) {
+    const boxes = state.lap + 1 === example.lap
+    state = step(state, boxes ? [{ lap: example.lap, type: 'pit', compound: 'hard' }] : [])
+    history.push(state)
+  }
+  return history
+}
+
+export function Landing() {
+  const [history] = useState(exampleRace)
+  const [rival, setRival] = useState(example.rival)
+
+  return (
+    <>
+      <Hero />
+
+      <main className="mx-auto max-w-5xl space-y-16 px-4 py-12">
+        <section aria-labelledby="example-title" className="space-y-4">
+          <h2 id="example-title" className="font-display text-4xl uppercase">
+            One lap decides it
+          </h2>
+          <p className="max-w-prose text-muted">
+            This is a full race from the simulator, seed {example.config.seed}. You start just behind Noor Haddix and
+            box on lap {example.lap}. Haddix stops a lap later and comes out behind you. Move along the chart to read
+            any lap.
+          </p>
+          <GapChart config={example.config} history={history} rival={rival} onRival={setRival} />
+          <p className="max-w-prose text-muted">
+            Try it yourself: box for hards on lap {example.lap}. Then run it again and wait until lap{' '}
+            {example.lap + 1}, which is too late.
+          </p>
+          <a href={`/?seed=${example.config.seed}#race`} className={secondaryLink}>
+            Play this race
+          </a>
+        </section>
+
+        <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-6 space-y-6">
+          <h2 id="how-title" className="font-display text-4xl uppercase">
+            How it works
+          </h2>
+          <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+            <Topic title="Your job">
+              You run one car in a {drivers.length}-car race over {track.laps} laps. The car drives itself. You decide
+              when it stops and which tyres it gets, and try to finish as high as you can.
+            </Topic>
+            <Topic title="Making a stop">
+              Pick a tyre and the car boxes at the end of the next lap. You can change your mind until that lap starts.
+              A stop costs {track.pitLoss} s, and there are no stops on the final lap.
+            </Topic>
+            <Topic title="Two compounds">
+              Use at least two different compounds, or {COMPOUND_PENALTY} s is added to your time at the finish.
+            </Topic>
+            <Topic title="The undercut">
+              If you are stuck behind a car, stop first. Your new tyres are faster than its old ones, so you can be
+              ahead once it has stopped too. Stop too late and it stays in front.
+            </Topic>
+          </div>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            {compounds.map(({ compound, name, use }) => (
+              <div key={compound} className="rounded-lg border border-line bg-panel p-4">
+                <dt className="flex items-center font-semibold">
+                  <TyreBadge compound={compound} />
+                  {name}
+                </dt>
+                <dd className="mt-2 text-sm text-muted">
+                  {use} Wear speeds up after about {tyres[compound].cliff} laps.
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+            <Topic title="Seeds">
+              The seed sets the luck in a race. The same seed and the same calls always give the same result, so you can
+              replay a race and change one decision. Add <code className="font-mono text-ink">?seed=42</code> to the
+              address to share one.
+            </Topic>
+            <Topic title="Keys">
+              Space plays or pauses. S, M and H call a stop for soft, medium or hard, and so do 1, 2 and 3. Esc stays
+              out.
+            </Topic>
+          </div>
+          <a href="#race" className={primaryLink}>
+            Start race
+          </a>
+        </section>
+      </main>
+
+      <footer className="border-t border-line px-4 py-6 text-center text-sm text-muted">
+        All teams, drivers and tracks are fictional. BoxBox is unofficial and not connected to any racing series, team or
+        governing body.
+      </footer>
+    </>
+  )
+}
+
+function Topic({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <p className="mt-1 text-muted">{children}</p>
+    </div>
+  )
+}

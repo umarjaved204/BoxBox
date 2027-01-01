@@ -8,7 +8,7 @@ import { chooseSeed, randomSeed } from './seed'
 import { useRace } from './useRace'
 
 /** Car 11 starts mid-grid and has the most useful undercut chances (decision 29). */
-const raceConfig = (seed: number): RaceConfig => ({ seed, playerCar: 11, track, tyres, drivers })
+export const raceConfig = (seed: number): RaceConfig => ({ seed, playerCar: 11, track, tyres, drivers })
 
 /** `search` is the query part of the page address, such as `?seed=42`. */
 export function App({ search }: { search: string }) {
@@ -21,6 +21,7 @@ export function App({ search }: { search: string }) {
     const url = new URL(window.location.href)
     if (seed === undefined) url.searchParams.delete('seed')
     else url.searchParams.set('seed', String(seed))
+    url.hash = 'race' // Without a seed, only this keeps the address on the race.
     window.history.replaceState(null, '', url)
     setSeedProblem(undefined)
     runner.start(raceConfig(seed ?? randomSeed()))

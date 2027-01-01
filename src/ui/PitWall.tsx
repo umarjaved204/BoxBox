@@ -58,14 +58,20 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
         <p className="text-sm text-muted">
           {track.name}, seed <span className="font-mono text-ink">{seed}</span>
         </p>
-        <NewRaceDialog
-          onOpen={() => onPlaying(false)}
-          onStart={(newSeed) => {
-            onNewRace(newSeed)
-            // Otherwise focus returns to New race, and Space would open the dialog again.
-            controls.current?.focus()
-          }}
-        />
+        <div className="flex items-center gap-4">
+          {/* A new tab, because leaving this page would lose the race. */}
+          <a href="/#how-it-works" target="_blank" className="text-sm underline underline-offset-4">
+            How it works<span className="sr-only"> (opens a new tab)</span>
+          </a>
+          <NewRaceDialog
+            onOpen={() => onPlaying(false)}
+            onStart={(newSeed) => {
+              onNewRace(newSeed)
+              // Otherwise focus returns to New race, and Space would open the dialog again.
+              controls.current?.focus()
+            }}
+          />
+        </div>
       </header>
       <section
         ref={controls}

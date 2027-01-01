@@ -2,10 +2,11 @@
 
 An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. Later you will be able to rewind and compare strategies.
 
-**Work in progress.** You can play a full race today. A landing page is the next milestone.
+**Work in progress.** You can play a full race today. Safety cars and rewind are next.
 
 ## What works now
 
+- A landing page with an example race and the rules
 - A 50-lap race on a fictional track, with tyre wear, fuel, traffic, overtaking and rivals that choose their own pit stops
 - Pit calls for soft, medium or hard tyres, with a rough estimate of where you would rejoin
 - A gap chart that compares you with one rival, lap by lap
@@ -17,10 +18,9 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 
 ## Planned
 
-1. A landing page
-2. Safety cars, rewind, strategy comparison and weather
-3. Finishing predictions, more tracks and tyre curves based on real data
-4. Accounts, cloud saves and leaderboards
+1. Safety cars, rewind, strategy comparison and weather
+2. Finishing predictions, more tracks and tyre curves based on real data
+3. Accounts, cloud saves and leaderboards
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the full list.
 
