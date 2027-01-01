@@ -1,7 +1,8 @@
 import { lapTime } from './laptime'
+import { rivalStop } from './rivals'
 import { random } from './rng'
 import { applyTraffic, MIN_GAP } from './traffic'
-import type { Compound, Decision, RaceConfig, RaceState } from './types'
+import type { CarId, Compound, Decision, RaceConfig, RaceState } from './types'
 
 /** Seconds added at the finish to a car that used only one compound. */
 const COMPOUND_PENALTY = 30
@@ -41,17 +42,20 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
   const { config } = state
   const lap = state.lap + 1
   if (lap > config.track.laps) throw new Error('The race has finished')
-  const newCompound = pitCall(state, decisions, lap)
+  const playerStop = pitCall(state, decisions, lap)
+  const stops = new Map<CarId, Compound | undefined>()
 
   const clean = state.cars.map((car) => {
     const driver = config.drivers.find((driver) => driver.id === car.id)
     if (!driver) throw new Error(`Car ${car.id} has no driver`)
+    stops.set(car.id, car.id === config.playerCar ? playerStop : rivalStop(state, car, driver))
     return { car, cleanTime: lapTime(config, driver, car, lap) }
   })
   const runners = applyTraffic(clean, (car) => random(config.seed, lap, car, 'overtake'))
 
   const cars = runners.map(({ car, lapTime: time }) => {
-    if (car.id === config.playerCar && newCompound) {
+    const newCompound = stops.get(car.id)
+    if (newCompound) {
       const lastLapTime = time + config.track.pitLoss
       return {
         ...car,
