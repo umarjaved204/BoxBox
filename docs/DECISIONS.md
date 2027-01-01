@@ -58,7 +58,7 @@ Settle this before the lap time model in 2.2. JavaScript lets engines approximat
 Proposal: use only `+ - * /`, comparisons, `Math.min`, `Math.max` and the integer operations in the random hash, write squares as `x * x`, and enforce it with lint. The current formulas need nothing else.
 
 ## 18. Open: a replay may not fit the free CPU limit
-Measure this on Cloudflare in 6.4, and settle it before leaderboards in 6.5. A free Worker request gets 10 ms of CPU time.
+Measure this on a temporary Cloudflare Worker in 2.8, before Stage 3, then again with the real API in 6.4. Settle it before leaderboards in 6.5. A free Worker request gets 10 ms of CPU time.
 
 Measured in 2.6: a 70-lap replay with 20 cars and two player stops, in 40 new Node 24 processes on a laptop (Intel i5-1235U).
 
