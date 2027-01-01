@@ -5,7 +5,7 @@ import tyres from '../src/data/tyres.json'
 import { replay } from '../src/engine/replay'
 import type { RaceConfig } from '../src/engine/types'
 
-const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
+const config: RaceConfig = { seed: 9, playerCar: 11, track, tyres, drivers }
 const HADDIX = 10
 
 /** Seconds from Haddix to the player after `lap`, if the player boxes for hards on `boxLap`. Above 0 is behind. */

@@ -8,7 +8,7 @@ import { primaryLink, secondaryLink } from './links'
 import { TyreBadge } from './TyreBadge'
 
 /** In this race, boxing on lap 16 undercuts Haddix and lap 17 is too late (tests/undercut.test.ts). */
-const example = { config: raceConfig(1), rival: 10, lap: 16 }
+const example = { config: raceConfig(9), rival: 10, lap: 16 }
 const { track, tyres, drivers } = example.config
 
 const compounds: { compound: Compound; name: string; use: string }[] = [
