@@ -1,0 +1,35 @@
+import type { CarId } from '../engine/types'
+import type { RaceView } from './raceState'
+
+/** Each car's gap to the leader in seconds. The index is the lap, starting with the grid. */
+export function gapsToLeader(history: RaceView['history']): Map<CarId, number[]> {
+  const gaps = new Map<CarId, number[]>()
+  for (const { cars } of history) {
+    const leader = cars[0]?.totalTime ?? 0
+    for (const { id, totalTime } of cars) {
+      const gap = totalTime - leader
+      const list = gaps.get(id)
+      if (list) list.push(gap)
+      else gaps.set(id, [gap])
+    }
+  }
+  return gaps
+}
+
+/** The bottom of the chart and its grid lines, in whole seconds, with some room under `largest`. */
+export function gapScale(largest: number): { max: number; ticks: number[] } {
+  const target = Math.max(5, largest * 1.1)
+  const step = [1, 2, 5, 10, 20, 50].find((size) => target / size <= 5) ?? 100
+  const count = Math.ceil(target / step)
+  return { max: count * step, ticks: Array.from({ length: count + 1 }, (_, index) => index * step) }
+}
+
+/** One lap in words, from both gaps to the leader. */
+export function lapSummary(lap: number, mine: number, theirs: number, rival: string): string {
+  const place = (gap: number) => (gap === 0 ? 'leading' : `+${gap.toFixed(3)}`)
+  const difference = Math.abs(mine - theirs).toFixed(3)
+  let result = `you are ${difference} s behind ${rival}`
+  if (mine < theirs) result = `you are ${difference} s ahead of ${rival}`
+  if (difference === '0.000') result = `you are level with ${rival}`
+  return `Lap ${lap}: ${result}. You: ${place(mine)}. ${rival}: ${place(theirs)}.`
+}
