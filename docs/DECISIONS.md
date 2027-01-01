@@ -87,3 +87,10 @@ Nothing in Stage 2 would use them, and unused fields would need tests and valida
 
 ## 26. Drivers are stored in TypeScript, tracks and tyres in JSON
 TypeScript reads `"soft"` in a JSON file as any string, so a driver's start compound would fail type checks.
+
+## 27. Weather is added as milestone 4.4
+Rain changes which tyre is right in the middle of a race, which adds strategy choices that dry races cannot. It comes last in Stage 4 because it builds on the rival rules and on rewind, and before the predictions in Stage 5 so they include it from the start. The other tracks stay in Stage 5.
+
+The forecast is imperfect on purpose. A perfect one would make the right call obvious and would reveal future random outcomes. The two-compound rule is dropped for a car that has used an intermediate or wet tyre, because the weather has already forced its strategy.
+
+The cost is more rules to balance: two more tyres, and rivals that must handle a changing track.

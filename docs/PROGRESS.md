@@ -34,12 +34,13 @@ Done when: the same seed and decisions give an identical full-race result, and p
 
 Done when: you can finish a race in the browser, and an undercut can succeed or fail.
 
-## Stage 4: safety cars and rewind
+## Stage 4: safety cars, rewind and weather
 - [ ] 4.1 Random and manual safety car, retirements, rival reaction to the safety car
 - [ ] 4.2 Rewind to any lap
 - [ ] 4.3 Compare two strategies side by side
+- [ ] 4.4 Weather: dry, damp and wet, two wet-weather tyres, an imperfect forecast, rival reaction (added to the original plan)
 
-Done when: changing one pit call leaves unrelated random events unchanged.
+Done when: changing one pit call leaves unrelated random events, including the weather, unchanged.
 
 ## Stage 5: predictions and calibration
 - [ ] 5.1 Monte Carlo in a worker, with progress and cancel
