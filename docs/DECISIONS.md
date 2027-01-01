@@ -144,6 +144,8 @@ For car 11, 44% of attempts worked, and 59 of 60 races had at least one. Across 
 ## 30. The gap chart uses SVG, not Canvas
 It has only 20 lines of 51 points. SVG resizes by itself, stays sharp and can be tested without a browser. Canvas would need extra code for all three.
 
+Built in 3.4. It compares the player with one rival at a time, because 20 coloured lines cannot be told apart. The SVG is stretched to fit its box, and the labels are HTML on top, so text keeps its size on every screen.
+
 ## 31. The config is sent to the worker once
 The first design sent it back inside every race state. It never changes during a race, so the worker keeps it and replies carry only the lap and the cars. Race and request IDs let the page ignore replies that are out of date.
 
