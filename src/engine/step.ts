@@ -7,11 +7,23 @@ import type { CarId, Compound, Decision, RaceConfig, RaceState } from './types'
 /** Seconds added at the finish to a car that used only one compound. */
 const COMPOUND_PENALTY = 30
 
+/** Builds the grid. Throws if the race settings are invalid. */
 export function createRace(config: RaceConfig): RaceState {
+  const { seed, track, drivers } = config
+  // In a 1-lap race nobody could stop, so every car would take the compound penalty.
+  if (!Number.isInteger(track.laps) || track.laps < 2) {
+    throw new Error(`A race needs a whole number of laps, at least 2, not ${track.laps}`)
+  }
+  // The hash uses 32 bits, so any other seed would repeat the race of a valid one.
+  if (seed !== (seed | 0)) throw new Error(`Seed ${seed} is not a 32-bit integer`)
+  if (new Set(drivers.map((driver) => driver.id)).size < drivers.length) {
+    throw new Error('Two drivers have the same id')
+  }
+
   return {
     config,
     lap: 0,
-    cars: config.drivers.map((driver, index) => ({
+    cars: drivers.map((driver, index) => ({
       id: driver.id,
       totalTime: index * MIN_GAP,
       lastLapTime: 0,
