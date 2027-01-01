@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 2.5 done.
-**Next:** 2.6
+**Now:** 2.6 done. Stage 2 is complete.
+**Next:** 3.1
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -22,7 +22,7 @@ Done when: a push runs all checks and the live URL loads.
 - [x] 2.3 Pit stops, running order, gaps
 - [x] 2.4 Traffic and overtaking
 - [x] 2.5 Rival pit strategy (added to the original plan)
-- [ ] 2.6 Replay from the decision log, timed against the Worker's 10 ms CPU limit
+- [x] 2.6 Replay from the decision log, timed against the Worker's 10 ms CPU limit
 
 Done when: the same seed and decisions give an identical full-race result, and property tests pass.
 
