@@ -88,3 +88,16 @@ test('a rival that has used two compounds makes no stop in the last 5 laps', () 
   const car = { tyreAge: 30, usedCompounds: ['medium', 'soft'] as CarState['usedCompounds'] }
   for (const lap of [46, 47, 48, 49, 50]) expect(decide(lap, car)).toBeUndefined()
 })
+
+test('a stop after two compounds has to pay back', () => {
+  // On lap 44, staying out on old mediums costs 14.9 s over 6 laps, less than the 22 s stop.
+  const worn = { compound: 'medium', tyreAge: 24, usedCompounds: ['soft', 'medium'] } as const
+  const car = { ...worn, usedCompounds: [...worn.usedCompounds] }
+  expect(decide(44, car)).toBeUndefined()
+  // With 30 laps left it pays back easily.
+  expect(decide(20, car)).toBe('hard')
+})
+
+test('the first stop does not have to pay back', () => {
+  expect(decide(44, { compound: 'medium', tyreAge: 24, usedCompounds: ['medium'] })).toBe('soft')
+})

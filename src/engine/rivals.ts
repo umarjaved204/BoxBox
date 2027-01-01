@@ -33,5 +33,10 @@ export function rivalStop(state: RaceState, car: CarState, driver: Driver): Comp
   const worn = tyreWear(tyres[car.compound], car.tyreAge, track.wearFactor) >= driver.wearLimit
   if (!worn) return undefined
 
-  return bestCompound(state.config, car.usedCompounds, lapsLeft)
+  const compound = bestCompound(state.config, car.usedCompounds, lapsLeft)
+  if (mustStop) return compound
+  // Any further stop is optional, so it has to pay back.
+  const stop = track.pitLoss + stintTime(tyres[compound], 0, lapsLeft, track.wearFactor)
+  const stay = stintTime(tyres[car.compound], car.tyreAge + 1, lapsLeft, track.wearFactor)
+  return stop < stay ? compound : undefined
 }
