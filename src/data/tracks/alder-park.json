@@ -1,0 +1,8 @@
+{
+  "id": "alder-park",
+  "name": "Alder Park",
+  "laps": 50,
+  "basePace": 90,
+  "wearFactor": 1,
+  "pitLoss": 22
+}
