@@ -23,17 +23,26 @@ export function createRace(config: RaceConfig): RaceState {
   }
 }
 
+/** Throws if a pit call could never be allowed in this race. */
+export function checkPitCall(config: RaceConfig, call: Decision): void {
+  const { track, tyres, drivers, playerCar } = config
+  if (!Number.isInteger(call.lap) || call.lap < 1 || call.lap > track.laps) {
+    throw new Error(`Pit call is for lap ${call.lap}, which is not in this race`)
+  }
+  if (call.lap === track.laps) throw new Error('Cannot pit on the final lap')
+  if (!Object.hasOwn(tyres, call.compound)) throw new Error(`Unknown compound: ${call.compound}`)
+  if (!drivers.some((driver) => driver.id === playerCar)) {
+    throw new Error(`Car ${playerCar} is not in the race`)
+  }
+}
+
 /** The compound the player pits for this lap, if any. Throws if the call is not allowed. */
-function pitCall({ config }: RaceState, decisions: Decision[], lap: number): Compound | undefined {
+function pitCall(config: RaceConfig, decisions: Decision[], lap: number): Compound | undefined {
   const [call, extra] = decisions
   if (!call) return undefined
   if (extra) throw new Error(`Only one pit call is allowed on lap ${lap}`)
   if (call.lap !== lap) throw new Error(`Pit call is for lap ${call.lap}, but this is lap ${lap}`)
-  if (lap === config.track.laps) throw new Error('Cannot pit on the final lap')
-  if (!Object.hasOwn(config.tyres, call.compound)) throw new Error(`Unknown compound: ${call.compound}`)
-  if (!config.drivers.some((driver) => driver.id === config.playerCar)) {
-    throw new Error(`Car ${config.playerCar} is not in the race`)
-  }
+  checkPitCall(config, call)
   return call.compound
 }
 
@@ -42,7 +51,7 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
   const { config } = state
   const lap = state.lap + 1
   if (lap > config.track.laps) throw new Error('The race has finished')
-  const playerStop = pitCall(state, decisions, lap)
+  const playerStop = pitCall(config, decisions, lap)
   const stops = new Map<CarId, Compound | undefined>()
 
   const clean = state.cars.map((car) => {
