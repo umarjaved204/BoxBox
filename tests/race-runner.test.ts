@@ -56,9 +56,9 @@ function onGrid(raceConfig = config) {
 }
 
 test.each([
-  [1, 2000],
-  [2, 1000],
-  [4, 500],
+  [1, 4000],
+  [2, 2000],
+  [4, 1000],
 ] as const)('at %ix, a lap follows the last one after %i ms', (speed, delay) => {
   const { runner, worker, sent, lap } = onGrid()
   runner.setSpeed(speed)
@@ -83,7 +83,7 @@ test('laps do not pile up while a reply is late', () => {
 test('after Pause the lap in flight still arrives, and no other follows', () => {
   const { runner, worker, sent, lap } = onGrid()
   runner.setPlaying(true)
-  vi.advanceTimersByTime(2000)
+  vi.advanceTimersByTime(4000)
   runner.setPlaying(false)
   worker(0).reply()
   vi.advanceTimersByTime(20_000)
@@ -97,7 +97,7 @@ test('a new speed applies at once and leaves only one timer', () => {
   vi.advanceTimersByTime(400)
   runner.setSpeed(4)
   expect(vi.getTimerCount()).toBe(1)
-  vi.advanceTimersByTime(500)
+  vi.advanceTimersByTime(1000)
   expect(sent(0)).toBe(2)
 })
 
@@ -105,7 +105,7 @@ test('playing stops at the finish', () => {
   const { runner, worker, lap } = onGrid({ ...config, track: { ...track, laps: 2 } })
   runner.setPlaying(true)
   for (let i = 0; i < 2; i++) {
-    vi.advanceTimersByTime(2000)
+    vi.advanceTimersByTime(4000)
     worker(0).reply()
   }
   expect(lap()).toBe(2)
@@ -134,7 +134,7 @@ test('New race during Play stops the old timer and worker', () => {
 test('nothing late from the old worker changes the new race', () => {
   const { runner, worker, lap } = onGrid()
   runner.setPlaying(true)
-  vi.advanceTimersByTime(2000) // Lap 1 is now in flight.
+  vi.advanceTimersByTime(4000) // Lap 1 is now in flight.
   runner.start({ ...config, seed: 2 })
 
   const before = runner.view()
@@ -185,7 +185,7 @@ test('the play timer sends the call too', () => {
   const { runner, worker } = onGrid()
   runner.setPlaying(true)
   runner.setCall('soft')
-  vi.advanceTimersByTime(2000)
+  vi.advanceTimersByTime(4000)
   expect(decisions(worker(0))).toEqual([[pit(1, 'soft')]])
 })
 
@@ -238,7 +238,7 @@ test('a rejected call shows an error, stops playing and is not sent again', () =
   const { runner, worker, lap } = onGrid()
   runner.setPlaying(true)
   runner.setCall('wet' as Compound)
-  vi.advanceTimersByTime(2000)
+  vi.advanceTimersByTime(4000)
   worker(0).reply()
   expect(runner.view().race.error).toBe('Unknown compound: wet')
   expect(runner.view()).toMatchObject({ playing: false, call: undefined })

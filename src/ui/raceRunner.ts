@@ -6,7 +6,7 @@ export const SPEEDS = [1, 2, 4] as const
 export type Speed = (typeof SPEEDS)[number]
 
 /** Milliseconds from one lap to the next at 1x. */
-const LAP_DELAY = 2000
+const LAP_DELAY = 4000
 
 export interface RunnerView {
   config: RaceConfig
