@@ -42,3 +42,34 @@ test('the order of the log does not matter', () => {
     expect(replay(config, deepFreeze(shuffled), 50)).toEqual(sorted)
   }
 })
+
+// Every bad log below is replayed to lap 10, before the bad call, to show the whole log is checked.
+test.each([999, 51, 0, -1, 12.5, NaN])('a call for lap %f is rejected', (lap) => {
+  const bad = deepFreeze([{ lap, type: 'pit', compound: 'hard' } as const])
+  expect(() => replay(config, bad, 10)).toThrow('not in this race')
+})
+
+test('a call on the final lap is rejected, and the lap before is allowed', () => {
+  const call = (lap: number): Decision[] => deepFreeze([{ lap, type: 'pit', compound: 'hard' }])
+  expect(() => replay(config, call(50), 10)).toThrow('final lap')
+  expect(replay(config, call(49), 10).lap).toBe(10)
+})
+
+test('two calls on one lap are rejected', () => {
+  const bad: Decision[] = deepFreeze([...log, { lap: 25, type: 'pit', compound: 'soft' }])
+  expect(() => replay(config, bad, 10)).toThrow('Only one pit call is allowed on lap 25')
+})
+
+test('an unknown compound is rejected', () => {
+  const compound = 'ultra' as 'soft' // A log from the browser can hold any string.
+  const bad = deepFreeze([{ lap: 25, type: 'pit', compound } as const])
+  expect(() => replay(config, bad, 10)).toThrow('Unknown compound')
+})
+
+test('a call is rejected when the player is not in the race', () => {
+  expect(() => replay(deepFreeze({ ...config, playerCar: 99 }), log, 10)).toThrow('Car 99')
+})
+
+test.each([-1, 1.5, NaN, 51])('replaying to lap %f is rejected', (toLap) => {
+  expect(() => replay(config, log, toLap)).toThrow('Cannot replay')
+})
