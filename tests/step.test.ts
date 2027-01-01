@@ -4,9 +4,15 @@ import track from '../src/data/tracks/alder-park.json'
 import tyres from '../src/data/tyres.json'
 import { lapTime } from '../src/engine/laptime'
 import { createRace, step } from '../src/engine/step'
-import type { RaceConfig, RaceState } from '../src/engine/types'
+import type { CarId, RaceConfig, RaceState } from '../src/engine/types'
 
 const config: RaceConfig = { seed: 1, playerCar: 1, track, tyres, drivers }
+
+function findCar(state: RaceState, id: CarId) {
+  const car = state.cars.find((car) => car.id === id)
+  if (!car) throw new Error(`No car ${id}`)
+  return car
+}
 
 test('a new race has the cars in grid order, 0.4 s apart, on new tyres', () => {
   const race = createRace(config)
@@ -27,7 +33,7 @@ test('a lap adds the lap time to the total and ages the tyres', () => {
   if (!car) throw new Error('No cars')
   const time = lapTime(config, driver, car, 1)
 
-  const after = step(before)
+  const after = step(before, [])
   expect(after.lap).toBe(1)
   expect(after.cars).toEqual([{ ...car, totalTime: time, lastLapTime: time, tyreAge: 1 }])
 })
@@ -36,14 +42,14 @@ test('a faster car moves ahead', () => {
   const [fast, slow] = [drivers[0], drivers[19]]
   if (!fast || !slow) throw new Error('No drivers')
   const race = createRace({ ...config, drivers: [{ ...slow, pace: 5 }, fast] })
-  expect(step(race).cars.map((car) => car.id)).toEqual([fast.id, slow.id])
+  expect(step(race, []).cars.map((car) => car.id)).toEqual([fast.id, slow.id])
 })
 
 test('a tie goes to the car that was ahead', () => {
   // So large that every other part of the time rounds away, which leaves all cars level.
   const race = createRace({ ...config, track: { ...track, basePace: 2 ** 60 } })
   const reversed: RaceState = { ...race, cars: race.cars.toReversed() }
-  const after = step(reversed)
+  const after = step(reversed, [])
   expect(new Set(after.cars.map((car) => car.totalTime)).size).toBe(1)
   expect(after.cars.map((car) => car.id)).toEqual(reversed.cars.map((car) => car.id))
 })
@@ -55,6 +61,29 @@ test('reversing the order of widely spaced cars leaves each lap time unchanged',
     cars: cars.map((car, index) => ({ ...car, totalTime: index * 100 })),
   })
   const lapTimes = (state: RaceState) =>
-    new Map(step(state).cars.map((car) => [car.id, car.lastLapTime]))
+    new Map(step(state, []).cars.map((car) => [car.id, car.lastLapTime]))
   expect(lapTimes(spaced(race.cars.toReversed()))).toEqual(lapTimes(spaced(race.cars)))
+})
+
+test('a pit stop costs the pit loss and fits new tyres for the next lap', () => {
+  const race = step(createRace(config), [])
+  const stayedOut = findCar(step(race, []), 1)
+  const after = step(race, [{ lap: 2, type: 'pit', compound: 'hard' }])
+  const pitted = findCar(after, 1)
+
+  expect(pitted.lastLapTime).toBeCloseTo(stayedOut.lastLapTime + track.pitLoss, 10)
+  expect(pitted.totalTime).toBeCloseTo(stayedOut.totalTime + track.pitLoss, 10)
+  expect(pitted).toMatchObject({
+    compound: 'hard',
+    tyreAge: 0,
+    usedCompounds: ['soft', 'hard'],
+    pitLaps: [2],
+  })
+  expect(after.cars.at(-1)?.id).toBe(1)
+  expect(findCar(step(after, []), 1).tyreAge).toBe(1)
+})
+
+test('a stop for the same compound does not count as a second one', () => {
+  const after = step(createRace(config), [{ lap: 1, type: 'pit', compound: 'soft' }])
+  expect(findCar(after, 1)).toMatchObject({ tyreAge: 0, usedCompounds: ['soft'], pitLaps: [1] })
 })
