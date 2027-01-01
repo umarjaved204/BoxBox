@@ -5,8 +5,8 @@ type Key = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'metaKey' | 'targe
 /** True if this is a plain Space press that the focused element has no use for. */
 export function isPlayKey({ key, ctrlKey, altKey, metaKey, target }: Key): boolean {
   if (key !== ' ' || ctrlKey || altKey || metaKey) return false
-  // Space does nothing on a selected radio button, so it still plays after a click on a speed.
-  const usesSpace = 'button, a, select, textarea, input:not([type="radio"])'
+  // Space does nothing on a selected radio button or a slider, so it still plays after using one.
+  const usesSpace = 'button, a, summary, select, textarea, input:not([type="radio"], [type="range"])'
   return !(target as Element | null)?.closest?.(usesSpace)
 }
 

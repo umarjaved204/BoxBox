@@ -35,9 +35,9 @@ export function PitCall({ config, cars, lap, call, onCall }: Props) {
   return (
     <section
       aria-label="Pit call"
-      className={`sticky bottom-0 z-10 border-t-2 bg-panel px-2 py-2 lg:px-4 ${call ? 'border-accent' : 'border-line'}`}
+      className={`sticky bottom-0 z-10 -mx-2 mt-auto border-t-2 bg-panel p-2 md:-mx-4 xl:static xl:mx-0 xl:mt-4 xl:rounded-lg xl:border-2 xl:p-3 ${call ? 'border-accent' : 'border-line'}`}
     >
-      <div className="mx-auto max-w-6xl space-y-2">
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-4">
           <p role="status" className={`rounded px-2 py-0.5 font-semibold ${call ? 'bg-accent text-white' : ''}`}>
             {message}

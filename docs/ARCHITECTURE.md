@@ -258,8 +258,9 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Pit call:** `raceRunner.ts` holds one call for the next lap and sends it when that lap starts. It is cleared as it is sent, so a rejected call is not sent again. While a lap is in flight, a new call is for the lap after it. No call is possible for the final lap.
 - **Call keys:** S, M, H or 1, 2, 3 choose a tyre and Esc stays out. Keys with Ctrl, Alt or Cmd, held keys, typing in a field and an open dialog are ignored.
 - **Rejoin estimate:** adds the pit loss to the current gaps and assumes nobody else stops. It never uses the seed.
+- **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name.
 - **New race:** a typed seed goes into the address, and an empty one removes `?seed=` from it.
-- **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 1024 px the tower shows team and status under the driver's name and hides last lap and stops.
+- **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 768 px, Tower and Chart are tabs. From 768 px the chart is under the tower, and from 1280 px it is beside it, with the pit call below the chart. Below 640 px the tower hides last lap and stops.
 
 ### Planned messages
 
