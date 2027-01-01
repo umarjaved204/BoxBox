@@ -13,8 +13,14 @@ export default tseslint.config(
     files: ['src/engine/**'],
     rules: {
       'no-restricted-globals': ['error', 'Date', 'globalThis', ...Object.keys(globals.browser)],
-      'no-restricted-properties': ['error', { object: 'Math', property: 'random' }],
-      'no-restricted-syntax': ['error', 'ImportExpression'],
+      // Other Math functions and ** can differ between JavaScript engines, which would break replays.
+      'no-restricted-properties': ['error', { object: 'Math', allowProperties: ['min', 'max', 'imul'] }],
+      'no-restricted-syntax': [
+        'error',
+        'ImportExpression',
+        'BinaryExpression[operator="**"]',
+        'AssignmentExpression[operator="**="]',
+      ],
       'no-restricted-imports': [
         'error',
         { patterns: [{ regex: '^(?!\\./)|/\\.\\./', message: 'The engine may only import its own files.' }] },
