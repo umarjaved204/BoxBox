@@ -20,16 +20,26 @@ export function createRace(config: RaceConfig): RaceState {
   }
 }
 
-/** The compound the player pits for this lap, if any. */
-function pitCall(decisions: Decision[]): Compound | undefined {
-  return decisions[0]?.compound
+/** The compound the player pits for this lap, if any. Throws if the call is not allowed. */
+function pitCall({ config }: RaceState, decisions: Decision[], lap: number): Compound | undefined {
+  const [call, extra] = decisions
+  if (!call) return undefined
+  if (extra) throw new Error(`Only one pit call is allowed on lap ${lap}`)
+  if (call.lap !== lap) throw new Error(`Pit call is for lap ${call.lap}, but this is lap ${lap}`)
+  if (lap === config.track.laps) throw new Error('Cannot pit on the final lap')
+  if (!Object.hasOwn(config.tyres, call.compound)) throw new Error(`Unknown compound: ${call.compound}`)
+  if (!config.drivers.some((driver) => driver.id === config.playerCar)) {
+    throw new Error(`Car ${config.playerCar} is not in the race`)
+  }
+  return call.compound
 }
 
 /** Runs one lap and returns the new state. `decisions` are the player's calls for that lap. */
 export function step(state: RaceState, decisions: Decision[]): RaceState {
   const { config } = state
   const lap = state.lap + 1
-  const newCompound = pitCall(decisions)
+  if (lap > config.track.laps) throw new Error('The race has finished')
+  const newCompound = pitCall(state, decisions, lap)
 
   const cars = state.cars.map((car) => {
     const driver = config.drivers.find((driver) => driver.id === car.id)
