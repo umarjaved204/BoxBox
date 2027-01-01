@@ -6,17 +6,9 @@ import tyres from '../src/data/tyres.json'
 import { createRace, step } from '../src/engine/step'
 import { stintTime } from '../src/engine/tyres'
 import type { Compound, Decision, RaceConfig, RaceState } from '../src/engine/types'
+import { deepFreeze } from './freeze'
 
 const config: RaceConfig = { seed: 1, playerCar: 1, track, tyres, drivers }
-
-/** Any later write to a frozen object throws, so a race that finishes never changed its inputs. */
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value)
-    Object.values(value).forEach(deepFreeze)
-  }
-  return value
-}
 
 /** Every state from the grid to the finish, with all inputs frozen. */
 function runRace(config: RaceConfig, log: Decision[]): RaceState[] {
