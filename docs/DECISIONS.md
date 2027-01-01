@@ -94,3 +94,20 @@ Rain changes which tyre is right in the middle of a race, which adds strategy ch
 The forecast is imperfect on purpose. A perfect one would make the right call obvious and would reveal future random outcomes. The two-compound rule is dropped for a car that has used an intermediate or wet tyre, because the weather has already forced its strategy.
 
 The cost is more rules to balance: two more tyres, and rivals that must handle a changing track.
+
+## 28. Rivals cover an undercut from a tyre age of 14 laps
+Measured over 500 seeds on the first track, with all 20 cars following the rival rules. The first stop is the typical (median) lap for each starting compound.
+
+| Minimum tyre age | Soft | Medium | Hard | Passes per race | Cars stopping twice |
+|---|---|---|---|---|---|
+| 10 | 14 | 16 | 19 | 33 | 8% |
+| 12 | 14 | 16 | 19 | 33 | 8% |
+| **14** | 14 | 20 | 33 | 39 | 4% |
+| 16 | 14 | 20 | 33 | 37 | 0% |
+| Never cover | 14 | 21 | 36 | 44 | 0% |
+
+At 10 or 12 laps, covering pulled medium and hard starters in soon after the soft starters, so the starting compound mattered much less. At 14 they run close to their natural length, and rivals still cover.
+
+The trade-offs are about 39 passes per race, and an easier undercut against rivals on tyres 10 to 13 laps old. Most passes come from cars that have stopped catching cars that have not. The driver list stays as it is, although its four hard starters are the main reason for the high count: with them on mediums, and covering from 10 laps, it was 15.
+
+Review this after playtesting in Stage 3.

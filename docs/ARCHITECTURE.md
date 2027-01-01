@@ -78,15 +78,18 @@ The leader laps 40 s* slower than base pace. Every other car's gap to the car ah
 
 ## Rival strategy
 
-Rivals follow fixed rules inside the engine. They see only the state at the start of the lap, so they cannot react to a player call made on the same lap. A rival stops at the end of the lap when the first matching rule applies:
+Rivals follow fixed rules in `rivals.ts`. They see only the state at the start of the lap, so they cannot react to a player call made on the same lap. A rival stops at the end of the lap when the first matching rule applies:
 
-1. It is the second-to-last lap and the car has used only one compound.
-2. It is one of the last 5 laps: no stop.
-3. Tyre wear costs at least the driver's wear limit (about 1.2 s*, varied per driver so stops spread out).
-4. The safety car is out and tyre age is at least 10*.
-5. A car stopped on the previous lap, is now within 2.5 s* of the pit loss behind this car, and this car's tyre age is at least 10*. This covers an undercut.
+1. **Forced stop:** it is the second-to-last lap and the car has used only one compound.
+2. **Too late:** in a race of N laps, no other stop from lap N-4 on. That is laps 46 to 50 of 50, and every lap of a 5-lap race, where rivals stop only on lap 4.
+3. **Worn tyres:** wear on the lap being driven costs at least the driver's wear limit (about 1.2 s*, varied per driver so stops spread out).
+4. **Covering an undercut:** a car stopped on the previous lap, it is now behind this car by more than the pit loss and at most 2.5 s* more, and this car's tyre age is at least 14*. A gap of the pit loss or less means the other car was already ahead, so it is not a threat.
 
-It takes the compound with the lowest predicted tyre time over the remaining laps. If only one compound has been used, it must pick a different one.
+Milestone 4.1 adds a rule between 3 and 4: the safety car is out and tyre age is at least 10*.
+
+Once a rival has used two compounds, a stop under rules 3 or 4 is optional. It happens only if the predicted time on new tyres plus pit loss beats staying out. A first stop does not have to pay back.
+
+It takes the compound with the lowest predicted tyre time over the remaining laps, and the softer one if two are level. If only one compound has been used, it must pick a different one.
 
 ## Engine types
 
