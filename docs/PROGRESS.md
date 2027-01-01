@@ -69,6 +69,6 @@ Done when: a saved race loads on another device and a faked score is rejected.
 ## Stage 7: polish and release
 - [ ] 7.1 Final visual polish and animation
 - [ ] 7.2 Accessibility and end-to-end tests
-- [ ] 7.3 README, architecture notes, demo video
+- [ ] 7.3 Final README with screenshots, architecture notes, demo video
 
 Done when: a stranger can play a race from the live link without instructions.
