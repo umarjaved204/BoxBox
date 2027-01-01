@@ -149,3 +149,9 @@ The first design sent it back inside every race state. It never changes during a
 
 ## 32. Stage 3 includes the design and a landing page
 The pit wall gets its final colours, fonts and phone layout as it is built, instead of in 7.1, so the screens are not built twice. 3.2 is split in two to keep the pull requests small, and 3.5 adds a landing page once the pit wall works.
+
+## 33. Font files are in the repo
+Barlow Condensed is for headings, Inter for text and IBM Plex Mono for timing numbers. The files and their licences are in `public/fonts`, so the site needs no font package and sends no requests to a font service, and the licences are published with the fonts. Only the Latin characters are included. A name with other letters would fall back to a system font.
+
+## 34. The seed is random unless the address sets one
+A fixed seed would give every visitor the same race. `?seed=` makes any race repeatable and easy to share without accounts or storage.

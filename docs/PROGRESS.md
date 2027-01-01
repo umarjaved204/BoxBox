@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 3.1 done.
-**Next:** 3.2a
+**Now:** 3.2a done.
+**Next:** 3.2b
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -30,7 +30,7 @@ Done when: the same seed and decisions give an identical full-race result, and p
 
 ## Stage 3: playable pit wall
 - [x] 3.1 Worker message protocol
-- [ ] 3.2a Theme, header, timing tower, Next lap and seed
+- [x] 3.2a Theme, header, timing tower, Next lap, `?seed=`, finish message and worker errors
 - [ ] 3.2b Play and Pause, speeds, New race, Space key and phone layout
 - [ ] 3.3 Pit call and tyre choice
 - [ ] 3.4 Gap chart, and review decision 28 after playtesting
@@ -56,6 +56,8 @@ Done when: changing one pit call leaves unrelated random events, including the w
 Done when: the screen stays responsive and the measured speed is in the README.
 
 ## Stage 6: accounts, saves, leaderboard
+The sign-in and sign-up images in the local `design-ref/` folder are for this stage only. Build nothing from them before it.
+
 - [ ] 6.1 Worker API and D1 schema
 - [ ] 6.2 OAuth sign-in and sessions
 - [ ] 6.3 Cloud saves with ownership checks
