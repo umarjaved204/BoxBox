@@ -2,7 +2,7 @@
 
 An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. Later you will be able to rewind and compare strategies.
 
-**Work in progress.** You can play a full race today. Safety cars and rewind are next.
+**Work in progress.** You can play a full race today. Rewind is next.
 
 ## What works now
 
@@ -12,13 +12,14 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 - A gap chart that compares you with one rival, lap by lap
 - A live timing tower with gaps, tyres, stops and penalties
 - Play, pause, step one lap at a time, or run at 1x, 2x or 4x speed
+- Safety cars with cheaper stops, which you can also call yourself, and retirements
 - Repeatable races: add `?seed=42` to the address to run the same race again
 - Keyboard shortcuts: Space plays or pauses, S, M and H call a stop, and Esc cancels it
 - A layout for phones and desktops
 
 ## Planned
 
-1. Safety cars, rewind, strategy comparison and weather
+1. Rewind, strategy comparison and weather
 2. Finishing predictions, more tracks and tyre curves based on real data
 3. Accounts, cloud saves and leaderboards
 

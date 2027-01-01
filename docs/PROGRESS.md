@@ -42,7 +42,8 @@ Done when: you can finish a race in the browser, and an undercut can succeed or 
 - [ ] 4.1 Random and manual safety car, retirements, rival reaction to the safety car
 - [ ] 4.2 Rewind to any lap
 - [ ] 4.3 Compare two strategies side by side
-- [ ] 4.4 Weather: dry, damp and wet, two wet-weather tyres, an imperfect forecast, rival reaction (added to the original plan)
+- [ ] 4.4a Weather rules: dry, damp and wet, two wet-weather tyres, an imperfect forecast, rival reaction. Off on the live site
+- [ ] 4.4b Weather on screen, and rain turned on
 
 Done when: changing one pit call leaves unrelated random events, including the weather, unchanged.
 

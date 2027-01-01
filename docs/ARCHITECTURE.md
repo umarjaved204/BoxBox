@@ -18,8 +18,8 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 - Compounds are soft, medium and hard. Each car must use at least two. A finisher that does not gets 30 s added to its time.
 - **Pit calls:** a call for lap L means the car stops at the end of lap L and starts lap L+1 on new tyres. Calls on the final lap are invalid.
 - **Pit cost:** 22 s* normally, 12 s* when lap L is run under the safety car.
-- **Retirements:** each car has a 0.08%* chance per lap, about 0.8 retirements over 50 laps. A car that retires on lap L does not complete it, and any pit call it had is void.
-- **Safety car triggers:** a retirement (50%* chance), a random incident (0.5%* per lap) or a manual call by the player. Any trigger on lap L brings the safety car out from lap L+1, so the player always sees it before the first call it affects. Triggers are ignored while it is already out.
+- **Retirements:** each car has a 0.08%* chance per lap, about 0.8 retirements over 50 laps. A car that retires on lap L does not complete it, and any pit call it had is void. It keeps its time from the last full lap, sits below every running car and gets no 30 s penalty.
+- **Safety car triggers:** a retirement (50%* chance), a random incident (0.5%* per lap) or a manual call by the player. Any trigger on lap L brings the safety car out from lap L+1, so the player always sees it before the first call it affects. Triggers are ignored while it is already out. Calls on the final lap are invalid.
 - **Safety car end:** it stays for at least 3 laps*, then has a 50%* chance of leaving at the end of each lap.
 
 ### Simplifications
@@ -74,7 +74,13 @@ Pit loss is added after traffic, then cars are sorted by total time. Ties go to 
 
 ### Safety car laps
 
-The leader laps 40 s* slower than base pace. Every other car's gap to the car ahead shrinks to `max(0.4, gap x 0.3)`* and nobody passes on track. Pit loss is then added as usual, so cars can still change places through stops. A safety car lap adds 0.5* to tyre age instead of 1.
+`followSafetyCar` in `safetycar.ts` replaces traffic on these laps. The leader laps 40 s* slower than base pace, and nobody passes on track.
+
+- **First lap:** every car keeps its gap to the car ahead, but at least 0.4 s (decision 39).
+- **Later laps:** each gap shrinks to `max(0.4, gap x 0.3)`*.
+- **Catching up:** no car laps faster than its own lap time before traffic, so a car far back takes longer to reach the pack (decision 40).
+
+Pit loss is then added as usual, so cars can still change places through stops. A safety car lap adds 0.5* to tyre age instead of 1.
 
 ## Rival strategy
 
@@ -85,15 +91,17 @@ Rivals follow fixed rules in `rivals.ts`. They see only the state at the start o
 3. **Worn tyres:** wear on the lap being driven costs at least the driver's wear limit (about 1.2 s*, varied per driver so stops spread out).
 4. **Covering an undercut:** a car stopped on the previous lap, it is now behind this car by more than the pit loss and at most 2.5 s* more, and this car's tyre age is at least 14*. A gap of the pit loss or less means the other car was already ahead, so it is not a threat.
 
-Milestone 4.1 adds a rule between 3 and 4: the safety car is out and tyre age is at least 10*.
+Between 3 and 4 there is one more rule, a **cheap stop:** the safety car is out on the lap being driven and tyre age is at least 10*.
 
-Once a rival has used two compounds, a stop under rules 3 or 4 is optional. It happens only if the predicted time on new tyres plus pit loss beats staying out. A first stop does not have to pay back.
+Rule 4 always uses the normal pit loss. That is safe after a safety car, because a rival with tyres old enough to cover was already old enough for the cheap stop rule.
+
+Once a rival has used two compounds, a stop under rule 3, the cheap stop rule or rule 4 is optional. It happens only if the predicted time on new tyres plus the pit loss on that lap beats staying out. A first stop does not have to pay back.
 
 It takes the compound with the lowest predicted tyre time over the remaining laps, and the softer one if two are level. If only one compound has been used, it must pick a different one.
 
 ## Engine types
 
-These match `src/engine/types.ts`. Milestone 4.1 adds the safety car and retirement fields: `Track.safetyCarPitLoss`, `CarState.retiredOnLap`, `RaceState.safetyCar` (`{ lapsRun: number } | null`, what applies to the next lap) and a `safetyCar` decision.
+These match `src/engine/types.ts`.
 
 ```ts
 type CarId = number                     // stable id from the config, never a position
@@ -106,6 +114,7 @@ interface Track {
   basePace: number
   wearFactor: number
   pitLoss: number
+  safetyCarPitLoss: number
 }
 
 interface RaceConfig {
@@ -124,15 +133,19 @@ interface CarState {
   tyreAge: number
   usedCompounds: Compound[]
   pitLaps: number[]
+  retiredOnLap?: number                 // missing while the car is running
 }
 
 interface RaceState {
   config: RaceConfig
   lap: number                           // laps completed; 0 is the grid
-  cars: CarState[]                      // running order
+  cars: CarState[]                      // running order, then retired cars, latest first
+  safetyCar: { lapsRun: number } | null // whether it is out on the next lap
 }
 
-type Decision = { lap: number; type: 'pit'; compound: Compound }
+type Decision =
+  | { lap: number; type: 'pit'; compound: Compound }
+  | { lap: number; type: 'safetyCar' }  // out from the lap after
 ```
 
 Positions and gaps are calculated from `totalTime`, not stored.
@@ -165,17 +178,17 @@ Positions and gaps are calculated from `totalTime`, not stored.
 | `incident` | lap |
 | `safetyCarEnd` | lap |
 
-Draws that belong to the lap use car `-1`. The hash is 32-bit MurmurHash3 over the four inputs as integers. Each purpose has a fixed number in `rng.ts`. The first three exist now, and 4.1 adds the rest.
+Draws that belong to the lap use car `-1`. The hash is 32-bit MurmurHash3 over the four inputs as integers. Each purpose has a fixed number in `rng.ts`. A new purpose gets a new number, so existing draws never move.
 
 The engine uses only `Math.min`, `Math.max` and `Math.imul`, because the last digits of functions such as `Math.log` can differ between browsers.
 
 ## Decision log, replay and rewind
 
-The log is a list of player decisions, at most one pit call per lap. Its order does not matter. Rival stops are not logged, because the engine recalculates them.
+The log is a list of player decisions, at most one pit call and one safety car call per lap. Its order does not matter. Rival stops are not logged, because the engine recalculates them.
 
-- **Replay:** `replay(config, log, toLap)` starts from the grid and calls `step` once per lap. It checks the whole log first, including calls after `toLap`, and throws if any call is invalid. Valid calls after `toLap` are not used. `toLap` must be a whole number from 0 to the race length.
+- **Replay:** `replay(config, log, toLap)` starts from the grid and calls `step` once per lap. It checks the whole log first, including calls after `toLap`, and throws if any call is invalid. Valid calls after `toLap` are not used. A pit call after the player's car has retired is the exception: it throws only when its lap runs. `toLap` must be a whole number from 0 to the race length.
 - **Rewind to lap N:** drop log entries after lap N, then replay to N.
-- **Compare:** replay two logs with the same config.
+- **Compare:** two runs of the same config with different logs. The page keeps the run that was rewound (decision 42).
 
 A rewind recalculates from the grid instead of loading snapshots.
 
@@ -183,7 +196,14 @@ A rewind recalculates from the grid instead of loading snapshots.
 
 ### What makes a comparison fair
 
-Both races get the same draws: the same noise for every car on every lap, the same retirements and the same random incidents. The consequences can differ. A rival may cover a new pit call, or a pass may be attempted at a different moment. Changing a pit call therefore never moves a retirement or a random incident. Adding a manual safety car can absorb a random trigger that falls while it is out.
+Both races get the same draws: the same noise for every car on every lap, the same retirements and the same random incidents. The consequences can differ. A rival may cover a new pit call, or a pass may be attempted at a different moment. Changing a pit call therefore never moves a retirement or a random safety car.
+
+A manual safety car:
+
+- **Can change** gaps, passes, tyre age, pit cost, when rivals stop, and so the result. It can also change later random safety cars, because a trigger that falls while it is out does nothing.
+- **Cannot change** which cars retire and on which lap, the laps where a random incident is drawn, or the weather once 4.4 adds it.
+
+`tests/safety-car.test.ts` checks the retirements. The weather half of the test comes with 4.4a.
 
 ## Predictions
 
@@ -231,7 +251,7 @@ type ToRaceWorker = Ids &
   ({ type: 'start'; config: RaceConfig } | { type: 'advance'; decisions: Decision[] })
 
 type FromRaceWorker = Ids &
-  ({ type: 'lap'; lap: number; cars: CarState[] } | { type: 'error'; message: string })
+  (({ type: 'lap' } & Omit<RaceState, 'config'>) | { type: 'error'; message: string })
 ```
 
 - The config is sent once, in `start`. No other message or reply contains it.
@@ -250,7 +270,7 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 `Site` shows the landing page or the race, depending on the address. `App` picks the seed and runs the race, and `PitWall` draws it from the config and the race history.
 
 - **Addresses:** `/` is the landing page and `/#race` is the race. An address with `?seed=`, valid or not, goes straight to the race. The worker starts only when the race opens. Leaving the race loses it, so the How it works link in the pit wall opens a new tab.
-- **Landing page:** the hero, the seed 1 example race in the gap chart, and How it works. The example is simulated on the page, and the rules take their numbers from the track and tyre files.
+- **Landing page:** the hero, the seed 9 example race in the gap chart, and How it works. The example is simulated on the page, and the rules take their numbers from the track and tyre files.
 - **Hero:** the picture grows slowly from 3% to 7% larger than its box and moves at most 1% with the mouse, so its edges never show. It stays still on touch and with reduced motion. Below 768 px a tighter crop sits between the text and the buttons.
 - **Seed:** `?seed=42` in the address repeats a race. Without one, each page load picks a random seed. A bad value shows a message and also gets a random seed. The header always shows the seed in use.
 - **Timing tower:** gaps are calculated from `totalTime`. Team colours follow the order of teams in the config and are decoration only, because the team name is in the row too.
@@ -260,14 +280,16 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Space key:** plays or pauses, except with Ctrl, Alt or Cmd, in a dialog, or when the focused element uses Space itself.
 - **Pit call:** `raceRunner.ts` holds one call for the next lap and sends it when that lap starts. It is cleared as it is sent, so a rejected call is not sent again. While a lap is in flight, a new call is for the lap after it. No call is possible for the final lap.
 - **Call keys:** S, M, H or 1, 2, 3 choose a tyre and Esc stays out. Keys with Ctrl, Alt or Cmd, held keys, typing in a field and an open dialog are ignored.
-- **Rejoin estimate:** adds the pit loss to the current gaps and assumes nobody else stops. It never uses the seed.
-- **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name.
+- **Safety car:** a bar above the tower says when it is out and what a stop costs. Its button calls one on the next lap, and can be cancelled until that lap starts. It is not offered while one is out, and is disabled before the final lap.
+- **Retirements:** a retired car shows Out in the tower, and its line on the chart ends. If the player's car retires, the pit call goes away and the race can still be watched to the finish.
+- **Rejoin estimate:** adds the pit loss to the current gaps and assumes nobody else stops. Behind the safety car it uses the lower pit loss and closes up the gaps first. It never uses the seed.
+- **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Laps behind the safety car are shaded. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name.
 - **New race:** a typed seed goes into the address, and an empty one removes `?seed=` from it.
 - **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 768 px, Tower and Chart are tabs. From 768 px the chart is under the tower, and from 1280 px it is beside it, with the pit call below the chart. Below 640 px the tower hides last lap and stops.
 
 ### Planned messages
 
-Milestone 4.2 adds `rewind` (to a lap) and 4.3 adds `compare` (two logs, answered with two histories).
+Milestone 4.2 adds `rewind` (to a lap). Comparing in 4.3 needs no message (decision 42).
 
 Stage 5 adds a second worker for Monte Carlo runs only. Cancelling means terminating it and starting a new one.
 
