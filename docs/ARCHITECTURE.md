@@ -57,14 +57,19 @@ On the 50-lap first track, a check of tyre time plus green-flag pit cost, with n
 
 ### Traffic and overtaking
 
-Cars are processed in running order, front to back, using their lap time before traffic.
+Passes are resolved in this order by `applyTraffic` in `traffic.ts`:
 
-1. A car whose new total time would be at least 0.4 s* behind the car ahead is unaffected.
-2. A car that would finish the lap behind but closer than that is held 0.4 s behind.
-3. A car that would finish the lap ahead attempts a pass, with chance `clamp(0.5 x (pace advantage - 0.3), 0, 0.9)`*. Pace advantage is the difference between the two lap times before traffic.
-4. If the pass works, the car is checked against the next car ahead using the same random draw. If it fails, the car is held 0.4 s behind.
+1. Cars run front to back, in the order they started the lap. Each car is finished completely before the next one starts.
+2. A car is compared with the one directly ahead, using that car's current time, including any push back. Pace advantage is the difference between the two lap times before traffic.
+   - Finishing at least 0.4 s* behind: the car is unaffected.
+   - Finishing closer than that, or level: it is held 0.4 s behind.
+   - Finishing ahead: it attempts a pass, with chance `clamp(0.5 x (pace advantage - 0.3), 0, 0.9)`*. If the pass fails, it is held 0.4 s behind.
+3. After a pass, the car is compared with the next car ahead using the same random draw. It stops at the first failed pass, hold or clear gap.
+4. Once the car stops, the cars it passed are pushed back, front to back, to keep 0.4 s gaps. They get no second try that lap.
 
-Pit loss is added after traffic, then cars are sorted by total time. Ties go to the car that was ahead at the start of the lap.
+The gap check allows 0.000000001 s for rounding, so a car exactly 0.4 s behind is not held. The grid uses the same 0.4 s constant.
+
+Pit loss is added after traffic, then cars are sorted by total time. Ties go to the car that was ahead after traffic. A car can rejoin less than 0.4 s from another, and the next lap's traffic separates them.
 
 ### Safety car laps
 
