@@ -1,12 +1,7 @@
 import { COMPOUND_PENALTY } from '../engine/step'
-import type { CarState, Compound, RaceConfig } from '../engine/types'
+import type { CarState, RaceConfig } from '../engine/types'
 import { gapText, lapTimeText } from './format'
-
-const badges: Record<Compound, string> = {
-  soft: 'border-soft text-soft',
-  medium: 'border-medium text-medium',
-  hard: 'border-hard text-hard',
-}
+import { TyreBadge } from './TyreBadge'
 
 interface Props {
   config: RaceConfig
@@ -71,12 +66,7 @@ export function TimingTower({ config, lap, cars }: Props) {
                   </th>
                   <td className="hidden text-muted lg:table-cell">{driver?.team}</td>
                   <td className="font-mono">
-                    <span
-                      aria-hidden="true"
-                      className={`mr-1 inline-flex size-5 items-center justify-center rounded-full border-2 text-xs ${badges[car.compound]}`}
-                    >
-                      {car.compound.charAt(0).toUpperCase()}
-                    </span>
+                    <TyreBadge compound={car.compound} />
                     <span className="sr-only">{car.compound} </span>
                     {car.tyreAge}
                   </td>
