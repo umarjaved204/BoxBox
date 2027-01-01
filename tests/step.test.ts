@@ -144,3 +144,29 @@ test('using one compound costs 30 s at the finish and can lose places', () => {
   const other = findCar(after, 2)
   expect(other.totalTime).toBeCloseTo(findCar(nearlyDone, 2).totalTime + other.lastLapTime, 10)
 })
+
+test.each([2, 78])('a race can have %i laps', (laps) => {
+  expect(createRace({ ...config, track: { ...track, laps } }).lap).toBe(0)
+})
+
+test.each([1, 0, -3, 50.5, NaN, Infinity])('a race of %d laps is rejected', (laps) => {
+  expect(() => createRace({ ...config, track: { ...track, laps } })).toThrow('whole number of laps')
+})
+
+test.each([-(2 ** 31), 0, 2 ** 31 - 1])('seed %d is allowed', (seed) => {
+  expect(createRace({ ...config, seed }).config.seed).toBe(seed)
+})
+
+test.each([-(2 ** 31) - 1, 2 ** 31, 2 ** 32 + 1, 1.5, NaN])('seed %d is rejected', (seed) => {
+  expect(() => createRace({ ...config, seed })).toThrow('not a 32-bit integer')
+})
+
+test('a seed sent as text is rejected', () => {
+  expect(() => createRace({ ...config, seed: '7' as unknown as number })).toThrow('32-bit')
+})
+
+test('two drivers with the same id are rejected', () => {
+  const [first] = drivers
+  if (!first) throw new Error('No drivers')
+  expect(() => createRace({ ...config, drivers: [...drivers, first] })).toThrow('same id')
+})
