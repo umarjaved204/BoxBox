@@ -101,3 +101,34 @@ test('a stop after two compounds has to pay back', () => {
 test('the first stop does not have to pay back', () => {
   expect(decide(44, { compound: 'medium', tyreAge: 24, usedCompounds: ['medium'] })).toBe('soft')
 })
+
+// Mediums, because softs are worn enough to stop anyway at the age where covering starts.
+const onMediums = { compound: 'medium', usedCompounds: ['medium'] as CarState['usedCompounds'] } as const
+
+/** A car that stopped on `pitLap`, `gap` seconds behind the rival before its stop. */
+function stopper(gap: number, pitLap: number): CarState {
+  return { ...rival, id: 3, totalTime: 1000 + 22 + gap, tyreAge: 0, pitLaps: [pitLap] }
+}
+
+test.each([
+  ['just behind', 0.5, 19, true],
+  ['2.5 s behind', 2.5, 19, true],
+  ['too far behind', 3, 19, false],
+  ['level', 0, 19, false],
+  ['already ahead', -1, 19, false],
+  ['stopped two laps ago', 0.5, 18, false],
+])('covering a car that was %s', (_, gap, pitLap, covers) => {
+  const stop = decide(20, { ...onMediums, tyreAge: 14 }, { others: [stopper(gap, pitLap)] })
+  expect(stop).toBe(covers ? 'hard' : undefined)
+})
+
+test('a rival covers only when its tyres are at least 14 laps old', () => {
+  const others = [stopper(0.5, 19)]
+  expect(decide(20, { ...onMediums, tyreAge: 13 }, { others })).toBeUndefined()
+  expect(decide(20, { ...onMediums, tyreAge: 14 }, { others })).toBe('hard')
+})
+
+test('covering after two compounds has to pay back too', () => {
+  const car: Partial<CarState> = { compound: 'hard', tyreAge: 14, usedCompounds: ['soft', 'hard'] }
+  expect(decide(40, car, { others: [stopper(0.5, 39)] })).toBeUndefined()
+})
