@@ -1,12 +1,15 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { COMPOUND_PENALTY } from '../engine/step'
 import type { Compound } from '../engine/types'
+import { GapChart } from './GapChart'
 import { NewRaceDialog } from './NewRaceDialog'
 import { PitCall } from './PitCall'
 import { SPEEDS, type RunnerView, type Speed } from './raceRunner'
 import { canRun, nextPitLap } from './raceState'
 import { useSpaceKey } from './spaceKey'
 import { TimingTower } from './TimingTower'
+
+const tabs = ['Tower', 'Chart'] as const
 
 interface Props {
   view: RunnerView
@@ -26,6 +29,11 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
   const ready = canRun(race, track.laps)
   const position = now && `P${now.cars.findIndex((car) => car.id === playerCar) + 1} of ${drivers.length}`
 
+  const [tab, setTab] = useState<(typeof tabs)[number]>('Tower')
+  // The car ahead on the grid, which is the first one to undercut. From pole, the car behind.
+  const grid = drivers.findIndex(({ id }) => id === playerCar)
+  const [rival, setRival] = useState(() => (drivers[grid - 1] ?? drivers[grid + 1])?.id ?? playerCar)
+
   const controls = useRef<HTMLElement>(null)
   const toggle = useCallback(() => onPlaying(!playing), [onPlaying, playing])
   useSpaceKey(ready, toggle)
@@ -41,7 +49,7 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
   }
 
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-panel px-4 py-3">
         <div>
           <h1 className="font-display text-3xl leading-none uppercase">BoxBox</h1>
@@ -65,12 +73,30 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
         aria-label="Race controls"
         className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-line bg-panel px-4 py-2 outline-none"
       >
-        <p className="flex gap-4 text-lg font-semibold">
+        <p className="flex gap-3 font-semibold sm:gap-4 sm:text-lg">
           <span>
             Lap {now?.lap ?? '-'} / {track.laps}
           </span>
           <span>{position}</span>
         </p>
+        <fieldset className="flex rounded border border-line md:hidden">
+          <legend className="sr-only">View</legend>
+          {tabs.map((option) => (
+            <label
+              key={option}
+              className="relative cursor-pointer rounded px-2.5 py-1 text-sm text-muted has-checked:bg-line has-checked:text-ink has-focus-visible:outline-2"
+            >
+              <input
+                type="radio"
+                name="view"
+                className="sr-only"
+                checked={tab === option}
+                onChange={() => setTab(option)}
+              />
+              {option}
+            </label>
+          ))}
+        </fieldset>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -108,7 +134,7 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
           </button>
         </div>
       </section>
-      <main className="mx-auto max-w-6xl space-y-4 p-2 md:p-4">
+      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-2 p-2 pb-0 md:gap-4 md:p-4 md:pb-0 xl:pb-4">
         <p role="status" className={now && !finished ? 'sr-only' : 'px-2 text-lg font-semibold'}>
           {status}
         </p>
@@ -122,17 +148,30 @@ export function PitWall({ view, seedProblem, onNextLap, onPlaying, onSpeed, onCa
             {seedProblem}
           </p>
         )}
-        {now && <TimingTower config={config} lap={now.lap} cars={now.cars} />}
+        {now && (
+          <div className="flex flex-1 flex-col gap-2 md:gap-4 xl:grid xl:grid-cols-2 xl:items-start">
+            <div className={tab === 'Tower' ? '' : 'max-md:hidden'}>
+              <TimingTower config={config} lap={now.lap} cars={now.cars} />
+            </div>
+            {/* Below xl this box is ignored, so the pit call can stick to the bottom of the whole page. */}
+            <div className="contents xl:sticky xl:top-18 xl:block">
+              <div className={tab === 'Chart' ? '' : 'max-md:hidden'}>
+                {/* The key makes a new race forget the lap picked in the old one. */}
+                <GapChart key={race.raceId} config={config} history={race.history} rival={rival} onRival={setRival} />
+              </div>
+              {ready && (
+                <PitCall
+                  config={config}
+                  cars={now.cars}
+                  lap={nextPitLap(race, track.laps)}
+                  call={call}
+                  onCall={onCall}
+                />
+              )}
+            </div>
+          </div>
+        )}
       </main>
-      {now && ready && (
-        <PitCall
-          config={config}
-          cars={now.cars}
-          lap={nextPitLap(race, track.laps)}
-          call={call}
-          onCall={onCall}
-        />
-      )}
-    </>
+    </div>
   )
 }

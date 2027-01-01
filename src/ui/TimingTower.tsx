@@ -26,21 +26,19 @@ export function TimingTower({ config, lap, cars }: Props) {
       </h2>
       {/* Focusable, so it can be scrolled from the keyboard on a narrow screen. */}
       <div role="region" aria-labelledby="tower-title" tabIndex={0} className="overflow-x-auto">
-        <table className="w-full text-xs whitespace-nowrap lg:text-sm">
-          <thead className="border-y border-line text-xs text-muted uppercase [&_th]:px-1 [&_th]:py-2 [&_th]:font-medium lg:[&_th]:px-3">
+        <table className="w-full text-xs whitespace-nowrap sm:text-sm">
+          <thead className="border-y border-line text-xs text-muted uppercase [&_th]:px-1 [&_th]:py-2 [&_th]:font-medium sm:[&_th]:px-2">
             <tr>
               <th scope="col" className="text-right">Pos</th>
               <th scope="col" className="text-left">Driver</th>
-              <th scope="col" className="hidden text-left lg:table-cell">Team</th>
-              <th scope="col" className="text-left">Tyre<span className="hidden lg:inline">, laps</span></th>
-              <th scope="col" className="text-right">Gap<span className="hidden lg:inline"> to leader</span></th>
+              <th scope="col" className="text-left">Tyre<span className="hidden sm:inline">, laps</span></th>
+              <th scope="col" className="text-right">Gap<span className="hidden sm:inline"> to leader</span></th>
               <th scope="col" className="text-right">Interval</th>
-              <th scope="col" className="hidden text-right lg:table-cell">Last lap</th>
-              <th scope="col" className="hidden text-right lg:table-cell">Stops</th>
-              <th scope="col" className="hidden text-left lg:table-cell">Status</th>
+              <th scope="col" className="hidden text-right sm:table-cell">Last lap</th>
+              <th scope="col" className="hidden text-right sm:table-cell">Stops</th>
             </tr>
           </thead>
-          <tbody className="[&_td]:px-1 [&_td]:py-1.5 [&_th]:px-1 [&_th]:py-1 lg:[&_td]:px-3 lg:[&_th]:px-3">
+          <tbody className="[&_td]:px-1 [&_td]:py-1.5 [&_th]:px-1 [&_th]:py-1 sm:[&_td]:px-2 sm:[&_th]:px-2">
             {cars.map((car, index) => {
               const driver = drivers.find(({ id }) => id === car.id)
               const isPlayer = car.id === playerCar
@@ -58,13 +56,11 @@ export function TimingTower({ config, lap, cars }: Props) {
                     />
                     {driver?.name}
                     {isPlayer && <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-xs text-white">You</span>}
-                    {/* On a narrow screen this line replaces the Team and Status columns. */}
-                    <span className="block max-w-28 pl-3 font-normal whitespace-normal text-muted lg:hidden">
+                    <span className="block max-w-28 pl-3 text-xs font-normal whitespace-normal text-muted sm:max-w-none">
                       {driver?.team}
                       {status(car) && <strong className="text-ink">, {status(car)}</strong>}
                     </span>
                   </th>
-                  <td className="hidden text-muted lg:table-cell">{driver?.team}</td>
                   <td className="font-mono">
                     <TyreBadge compound={car.compound} />
                     <span className="sr-only">{car.compound} </span>
@@ -74,9 +70,8 @@ export function TimingTower({ config, lap, cars }: Props) {
                     {ahead && leader ? gapText(car.totalTime - leader.totalTime) : 'Leader'}
                   </td>
                   <td className="text-right font-mono">{ahead ? gapText(car.totalTime - ahead.totalTime) : '-'}</td>
-                  <td className="hidden text-right font-mono lg:table-cell">{lap === 0 ? '-' : lapTimeText(car.lastLapTime)}</td>
-                  <td className="hidden text-right font-mono lg:table-cell">{car.pitLaps.length}</td>
-                  <td className="hidden lg:table-cell">{status(car)}</td>
+                  <td className="hidden text-right font-mono sm:table-cell">{lap === 0 ? '-' : lapTimeText(car.lastLapTime)}</td>
+                  <td className="hidden text-right font-mono sm:table-cell">{car.pitLaps.length}</td>
                 </tr>
               )
             })}

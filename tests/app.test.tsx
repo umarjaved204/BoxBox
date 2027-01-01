@@ -30,7 +30,8 @@ const showView = (view: Partial<RunnerView>) =>
 const show = (race: Partial<RaceView>) =>
   showView({ race: { ...base, ...race } })
 const showLap = (lap: number, log: Decision[] = []) => show({ history: [replay(config, log, lap)] })
-const rows = (html: string) => html.split('<tr').slice(2)
+/** The rows of the tower, which is the first table on the page. */
+const rows = (html: string) => (html.split('</table>')[0] ?? '').split('<tr').slice(2)
 const disabled = (html: string) =>
   [...html.matchAll(/<button[^>]*disabled=""[^>]*>([^<]*)/g)].map((match) => match[1])
 const text = (html: string) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|')
@@ -114,8 +115,8 @@ test('only the player is marked You', () => {
 test('a stop is marked Pit on that lap only', () => {
   const log: Decision[] = [{ lap: 10, type: 'pit', compound: 'hard' }]
   const player = (lap: number) => rows(showLap(lap, log)).find((row) => row.includes('>You<'))
-  expect(player(10)).toContain('>Pit<')
-  expect(player(11)).not.toContain('>Pit<')
+  expect(player(10)).toContain(', Pit<')
+  expect(player(11)).not.toContain(', Pit<')
 })
 
 test('the finish shows my position and marks the 30 s penalty', () => {
@@ -180,4 +181,11 @@ test('pit calls close before the final lap and are gone at the finish', () => {
   expect(showLap(48)).not.toContain('Too late to stop')
   expect(showLap(49)).toMatch(/Too late to stop.*<fieldset disabled=""/)
   expect(showLap(50)).not.toContain('aria-label="Pit call"')
+})
+
+test('the chart starts with the car ahead on the grid as the rival', () => {
+  expect(showLap(0)).toMatch(/<option value="10" selected="">Noor Haddix/)
+  const pole = { ...config, playerCar: 1 }
+  const html = showView({ config: pole, race: { ...base, history: [replay(pole, [], 0)] } })
+  expect(html).toMatch(/<option value="2" selected="">Elin Stroud/)
 })
