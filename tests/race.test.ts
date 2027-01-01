@@ -4,6 +4,7 @@ import { drivers } from '../src/data/drivers'
 import track from '../src/data/tracks/alder-park.json'
 import tyres from '../src/data/tyres.json'
 import { createRace, step } from '../src/engine/step'
+import { stintTime } from '../src/engine/tyres'
 import type { Compound, Decision, RaceConfig, RaceState } from '../src/engine/types'
 
 const config: RaceConfig = { seed: 1, playerCar: 1, track, tyres, drivers }
@@ -97,5 +98,57 @@ test('cars are at least 0.4 s apart on the grid and before pit loss on every lap
       }
     }),
     { numRuns: 30 },
+  )
+})
+
+test('in a 5-lap race every rival stops on lap 4 and on no other lap', () => {
+  const short = { ...config, track: { ...track, laps: 5 } }
+  const rivals = runRace(structuredClone(short), []).at(-1)?.cars.filter((car) => car.id !== 1) ?? []
+  expect(rivals.map((car) => car.pitLaps)).toEqual(new Array(19).fill([4]))
+})
+
+// Other lengths, wear and pit loss too, because rivals rarely make a second stop on the first track.
+const anyTrack = fc.record({
+  laps: fc.integer({ min: 2, max: 78 }),
+  wearFactor: fc.double({ min: 0.5, max: 3, noNaN: true }),
+  pitLoss: fc.double({ min: 5, max: 30, noNaN: true }),
+})
+
+test('every rival uses two compounds, and a stop after that pays back', async () => {
+  await fc.assert(
+    fc.property(seed, anyTrack, (seed, values) => {
+      const history = runRace(structuredClone({ ...config, seed, track: { ...track, ...values } }), [])
+      const { laps, wearFactor, pitLoss } = values
+      const time = (compound: Compound, age: number, laps: number) =>
+        stintTime(tyres[compound], age, laps, wearFactor)
+
+      history.forEach(({ lap, cars }, index) => {
+        for (const car of cars) {
+          if (car.id === config.playerCar) continue
+          if (lap === laps) expect(car.usedCompounds.length).toBeGreaterThanOrEqual(2)
+          const before = history[index - 1]?.cars.find(({ id }) => id === car.id)
+          if (!before || !car.pitLaps.includes(lap) || before.usedCompounds.length < 2) continue
+          const left = laps - lap
+          expect(pitLoss + time(car.compound, 0, left)).toBeLessThan(
+            time(before.compound, before.tyreAge + 1, left),
+          )
+        }
+      })
+    }),
+    { numRuns: 50 },
+  )
+})
+
+test('a player call never changes what rivals do on the same lap', async () => {
+  const rivalStops = (state: RaceState) =>
+    new Map(state.cars.filter((car) => car.id !== 1).map((car) => [car.id, [car.compound, ...car.pitLaps]]))
+  await fc.assert(
+    fc.property(seed, compound, (seed, compound) => {
+      for (const state of runRace(structuredClone({ ...config, seed }), []).slice(0, track.laps - 1)) {
+        const call: Decision = { lap: state.lap + 1, type: 'pit', compound }
+        expect(rivalStops(step(state, [call]))).toEqual(rivalStops(step(state, [])))
+      }
+    }),
+    { numRuns: 20 },
   )
 })
