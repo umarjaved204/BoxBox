@@ -133,3 +133,8 @@ test('a compound sent as a list cannot pass as a second compound', () => {
   const cheat = deepFreeze([{ lap: 25, type: 'pit', compound: ['soft'] as unknown as 'soft' } as const])
   expect(() => replay(config, cheat, 50)).toThrow('Unknown compound')
 })
+
+test('a decision that is not a pit call is rejected', () => {
+  const bad = deepFreeze([{ lap: 25, type: 'safetyCar' as 'pit', compound: 'hard' } as const])
+  expect(() => replay(config, bad, 10)).toThrow('Unknown decision type: safetyCar')
+})
