@@ -1,0 +1,163 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { drivers } from '../src/data/drivers'
+import track from '../src/data/tracks/alder-park.json'
+import tyres from '../src/data/tyres.json'
+import type { RaceConfig } from '../src/engine/types'
+import { createRunner, type RaceWorker } from '../src/ui/raceRunner'
+import type { FromRaceWorker, ToRaceWorker } from '../src/worker/messages'
+import { handleMessage, type LiveRace } from '../src/worker/race'
+
+const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => void vi.useRealTimers())
+
+/** A worker without the browser. It holds its replies until `reply` is called. */
+function fakeWorker() {
+  let live: LiveRace | undefined
+  const replies: FromRaceWorker[] = []
+  const worker = {
+    onmessage: null as ((event: { data: FromRaceWorker }) => void) | null,
+    onerror: null as (() => void) | null,
+    postMessage: vi.fn((message: ToRaceWorker) => {
+      const result = handleMessage(live, structuredClone(message))
+      live = result.race
+      replies.push(result.reply)
+    }),
+    terminate: vi.fn(),
+    reply() {
+      const data = replies.shift()
+      if (!data) throw new Error('There is no reply to send')
+      worker.onmessage?.({ data })
+    },
+  }
+  return worker
+}
+
+/** A runner with its race on the grid, and every worker it has made. */
+function onGrid(raceConfig = config) {
+  const workers: ReturnType<typeof fakeWorker>[] = []
+  const runner = createRunner(raceConfig, () => {
+    const worker = fakeWorker()
+    workers.push(worker)
+    return worker as unknown as RaceWorker
+  })
+  const worker = (index: number) => {
+    const found = workers[index]
+    if (!found) throw new Error(`There is no worker ${index}`)
+    return found
+  }
+  runner.start(raceConfig)
+  worker(0).reply()
+  const sent = (index: number) => worker(index).postMessage.mock.calls.length
+  const lap = () => runner.view().race.history.at(-1)?.lap
+  return { runner, workers, worker, sent, lap }
+}
+
+test.each([
+  [1, 2000],
+  [2, 1000],
+  [4, 500],
+] as const)('at %ix, a lap follows the last one after %i ms', (speed, delay) => {
+  const { runner, worker, sent, lap } = onGrid()
+  runner.setSpeed(speed)
+  runner.setPlaying(true)
+  for (let next = 1; next <= 3; next++) {
+    vi.advanceTimersByTime(delay - 1)
+    expect(sent(0)).toBe(next)
+    vi.advanceTimersByTime(1)
+    expect(sent(0)).toBe(next + 1)
+    worker(0).reply()
+    expect(lap()).toBe(next)
+  }
+})
+
+test('laps do not pile up while a reply is late', () => {
+  const { runner, sent } = onGrid()
+  runner.setPlaying(true)
+  vi.advanceTimersByTime(20_000)
+  expect(sent(0)).toBe(2)
+})
+
+test('after Pause the lap in flight still arrives, and no other follows', () => {
+  const { runner, worker, sent, lap } = onGrid()
+  runner.setPlaying(true)
+  vi.advanceTimersByTime(2000)
+  runner.setPlaying(false)
+  worker(0).reply()
+  vi.advanceTimersByTime(20_000)
+  expect(lap()).toBe(1)
+  expect(sent(0)).toBe(2)
+})
+
+test('a new speed applies at once and leaves only one timer', () => {
+  const { runner, sent } = onGrid()
+  runner.setPlaying(true)
+  vi.advanceTimersByTime(400)
+  runner.setSpeed(4)
+  expect(vi.getTimerCount()).toBe(1)
+  vi.advanceTimersByTime(500)
+  expect(sent(0)).toBe(2)
+})
+
+test('playing stops at the finish', () => {
+  const { runner, worker, lap } = onGrid({ ...config, track: { ...track, laps: 2 } })
+  runner.setPlaying(true)
+  for (let i = 0; i < 2; i++) {
+    vi.advanceTimersByTime(2000)
+    worker(0).reply()
+  }
+  expect(lap()).toBe(2)
+  expect(runner.view().playing).toBe(false)
+  expect(vi.getTimerCount()).toBe(0)
+  runner.setPlaying(true)
+  expect(runner.view().playing).toBe(false)
+})
+
+test('New race during Play stops the old timer and worker', () => {
+  const { runner, workers, worker, sent } = onGrid()
+  runner.setPlaying(true)
+  expect(vi.getTimerCount()).toBe(1)
+
+  runner.start({ ...config, seed: 2 })
+  expect(vi.getTimerCount()).toBe(0)
+  expect(worker(0).terminate).toHaveBeenCalledOnce()
+  expect(workers).toHaveLength(2)
+  worker(1).reply()
+  vi.advanceTimersByTime(20_000)
+  expect(sent(0)).toBe(1)
+  expect(sent(1)).toBe(1)
+  expect(runner.view()).toMatchObject({ playing: false, config: { seed: 2 } })
+})
+
+test('nothing late from the old worker changes the new race', () => {
+  const { runner, worker, lap } = onGrid()
+  runner.setPlaying(true)
+  vi.advanceTimersByTime(2000) // Lap 1 is now in flight.
+  runner.start({ ...config, seed: 2 })
+
+  const before = runner.view()
+  worker(0).reply()
+  worker(0).onerror?.()
+  expect(runner.view()).toBe(before)
+
+  worker(1).reply()
+  expect(lap()).toBe(0)
+  const ready = runner.view()
+  worker(0).onerror?.()
+  expect(runner.view()).toBe(ready)
+})
+
+test('a crash stops playing, and a new race recovers', () => {
+  const { runner, worker, lap } = onGrid()
+  runner.setPlaying(true)
+  worker(0).onerror?.()
+  expect(runner.view().playing).toBe(false)
+  expect(runner.view().race.error).toContain('stopped working')
+  expect(vi.getTimerCount()).toBe(0)
+
+  runner.start(config)
+  worker(1).reply()
+  expect(runner.view().race.error).toBeUndefined()
+  expect(lap()).toBe(0)
+})
