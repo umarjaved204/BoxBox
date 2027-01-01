@@ -12,7 +12,7 @@ Done when: you can explain how rewind and fair comparison work.
 ## Stage 1: foundation
 - [x] 1.1 Vite, React, TypeScript, Tailwind scaffold
 - [x] 1.2 Lint, tests, CI
-- [ ] 1.3 Empty app deployed
+- [x] 1.3 Empty app deployed
 
 Done when: a push runs all checks and the live URL loads.
 
