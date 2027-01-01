@@ -1,10 +1,11 @@
+import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { drivers } from '../src/data/drivers'
 import track from '../src/data/tracks/alder-park.json'
 import tyres from '../src/data/tyres.json'
 import { replay } from '../src/engine/replay'
-import { createRace } from '../src/engine/step'
-import type { Decision, RaceConfig } from '../src/engine/types'
+import { createRace, step } from '../src/engine/step'
+import type { Compound, Decision, RaceConfig } from '../src/engine/types'
 import { deepFreeze } from './freeze'
 
 // Frozen, so any write to the config or a log throws.
@@ -72,4 +73,42 @@ test('a call is rejected when the player is not in the race', () => {
 
 test.each([-1, 1.5, NaN, 51])('replaying to lap %f is rejected', (toLap) => {
   expect(() => replay(config, log, toLap)).toThrow('Cannot replay')
+})
+
+const seeds = fc.integer({ min: -(2 ** 31), max: 2 ** 31 - 1 })
+const calls = fc.uniqueArray(
+  fc.record({
+    lap: fc.integer({ min: 1, max: 49 }),
+    type: fc.constant('pit' as const),
+    compound: fc.constantFrom<Compound>('soft', 'medium', 'hard'),
+  }),
+  { selector: (call) => call.lap, maxLength: 5 },
+)
+
+test('the same input gives the same race, in any log order', async () => {
+  const shuffledPair = calls.chain((log) =>
+    fc.tuple(fc.constant(log), fc.shuffledSubarray(log, { minLength: log.length })),
+  )
+  await fc.assert(
+    fc.property(seeds, shuffledPair, (seed, [log, shuffled]) => {
+      const race = deepFreeze({ ...config, seed })
+      const finish = replay(race, deepFreeze(log), 50)
+      expect(replay(structuredClone(race), structuredClone(log), 50)).toEqual(finish)
+      expect(replay(race, deepFreeze(shuffled), 50)).toEqual(finish)
+    }),
+    { numRuns: 30 },
+  )
+})
+
+test('replaying to lap N and stepping once equals replaying to N+1', async () => {
+  await fc.assert(
+    fc.property(seeds, calls, fc.integer({ min: 0, max: 49 }), (seed, log, lap) => {
+      const race = deepFreeze({ ...config, seed })
+      deepFreeze(log)
+      const state = deepFreeze(replay(race, log, lap))
+      const next = log.filter((call) => call.lap === lap + 1)
+      expect(step(state, next)).toEqual(replay(race, log, lap + 1))
+    }),
+    { numRuns: 50 },
+  )
 })
