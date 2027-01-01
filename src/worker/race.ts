@@ -1,3 +1,4 @@
+import { replay } from '../engine/replay'
 import { createRace, step } from '../engine/step'
 import type { Decision, RaceState } from '../engine/types'
 import type { FromRaceWorker, ToRaceWorker } from './messages'
@@ -13,6 +14,12 @@ function run(race: LiveRace | undefined, message: ToRaceWorker): LiveRace {
   const { raceId } = message
   if (message.type === 'start') return { raceId, state: createRace(message.config), log: [] }
   if (race?.raceId !== raceId) throw new Error('This race has not started')
+  if (message.type === 'rewind') {
+    const { toLap } = message
+    if (toLap > race.state.lap) throw new Error(`Cannot rewind to lap ${toLap}, which has not been run`)
+    const log = race.log.filter((decision) => decision.lap <= toLap)
+    return { raceId, state: replay(race.state.config, log, toLap), log }
+  }
   const { decisions } = message
   return { raceId, state: step(race.state, decisions), log: [...race.log, ...decisions] }
 }
