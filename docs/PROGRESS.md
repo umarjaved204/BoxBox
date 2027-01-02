@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 5.3a done.
-**Next:** 5.4
+**Now:** 5.4 done.
+**Next:** 5.5
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -52,7 +52,7 @@ Done when: changing one pit call leaves unrelated random events, including the w
 - [x] 5.2 Finishing order chart
 - [x] 5.3a Fit tyre wear from OpenF1 data, limits documented. No change to the game
 - [x] 5.3b Not needed: no fitted value was clear enough (decision 57)
-- [ ] 5.4 Add 3 contrasting tracks
+- [x] 5.4 Add 3 contrasting tracks
 - [ ] 5.5 Benchmark runs per second
 
 Done when: the screen stays responsive and the measured speed is in the README.
