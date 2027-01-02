@@ -7,7 +7,7 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 ## What works now
 
 - A landing page with an example race, the tracks and the rules
-- Four tracks, from 44 to 62 laps: Singapore, Bahrain, Spa and the fictional Alder Park
+- Twelve tracks, from 44 to 62 laps: eleven real circuits, such as Silverstone, Monza and Spa, and the fictional Alder Park
 - Races with tyre wear, fuel, traffic, overtaking and rivals that choose their own pit stops
 - Rain, with a forecast that can be late or miss, and a track that turns damp or wet
 - Pit calls for soft, medium, hard, intermediate or wet tyres, with a rough estimate of where you would rejoin
@@ -65,4 +65,4 @@ All teams and drivers are fictional. BoxBox is not connected to any racing serie
 
 The fonts are Barlow Condensed, Inter and IBM Plex Mono, under the SIL Open Font License. Their licences are in [public/fonts](public/fonts).
 
-The tyre calibration in [scripts/calibrate](scripts/calibrate), and the lap times, stop costs and tyre wear at Singapore, Bahrain and Spa, use race data from [OpenF1](https://openf1.org/), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That licence applies to the data, not to the code in this repository.
+The tyre calibration in [scripts/calibrate](scripts/calibrate), and the lap times, stop costs and tyre wear at the real circuits, use race data from [OpenF1](https://openf1.org/), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That licence applies to the data, not to the code in this repository.
