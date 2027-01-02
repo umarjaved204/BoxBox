@@ -31,6 +31,11 @@ test('How it works says how far to trust the forecast', () => {
   expect(html.replace(/\s+/g, ' ')).toContain('Rain can be late or miss, but it is never early.')
 })
 
+test('How it works says what a prediction assumes', () => {
+  expect(html.replace(/<!-- -->/g, '').replace(/\s+/g, ' ')).toContain('1,000 times')
+  expect(html.replace(/\s+/g, ' ')).toContain('After that lap, your car pits like a rival')
+})
+
 test('the hero pictures exist', () => {
   const pictures = [...html.matchAll(/(?:src|srcSet)="([^"]+)"/g)].map((match) => match[1])
   expect(pictures).toHaveLength(2)

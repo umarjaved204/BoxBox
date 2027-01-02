@@ -304,3 +304,8 @@ For 5.3a. A fitted value replaces a hand-picked one only if its uncertainty is s
 
 ## 54. For Stage 6: whether runs that used predictions can rank
 Nothing is built for this yet. It adds to decisions 16 and 45. A prediction gives the player information that a run without one does not have. It never shows the real future, because it does not use the race's seed. Stage 6 has to decide whether such runs can rank. The decision log does not show that a prediction was used, and the browser cannot be trusted to say so.
+
+## 55. When two predicted calls are too close to separate
+Built in 5.2. The page says so only if both the chance of the top 10 and the average finish differ by less than chance could explain, at 95%. One figure is not enough. Near the front, every call gives the top 10. In the middle, two calls can have almost the same average but a different chance of the top 10.
+
+The check treats the two sets of runs as unrelated. They share their luck, so the real error is usually smaller, and a small real difference can still be called too close. That is the safer mistake.

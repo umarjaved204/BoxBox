@@ -511,3 +511,43 @@ test('no prediction starts while a lap is in flight, after the finish or once th
   out.runner.predict()
   expect(out.predictions).toHaveLength(0)
 })
+
+test('a second call from the same lap keeps the first result to compare with', () => {
+  const { runner, worker, prediction } = onGrid()
+  const view = () => runner.view().prediction
+  runner.predict()
+  prediction(0).say(result)
+  const first = view()
+  runner.setCall('hard')
+  runner.predict()
+  expect(view()).toMatchObject({ done: 0, before: first })
+
+  // Cancelling goes back to the first result.
+  runner.cancelPrediction()
+  expect(view()).toEqual(first)
+
+  // A failure keeps it for the next try.
+  runner.predict()
+  prediction(2).say({ type: 'error', message: 'No' })
+  runner.predict()
+  prediction(3).say(result)
+  expect(view()).toMatchObject({ decisions: [{ compound: 'hard' }], before: first })
+
+  // The same call again is not compared with itself.
+  runner.predict()
+  prediction(4).say(result)
+  expect(view()?.before).toEqual(first)
+
+  // A third call is compared with the second, and only one is kept.
+  runner.setCall('soft')
+  runner.predict()
+  expect(view()?.before?.decisions).toMatchObject([{ compound: 'hard' }])
+  expect(view()?.before?.before).toBeUndefined()
+
+  // Another lap starts again.
+  prediction(5).say(result)
+  runner.advance()
+  worker(0).reply()
+  runner.predict()
+  expect(view()?.before).toBeUndefined()
+})

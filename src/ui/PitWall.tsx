@@ -224,7 +224,9 @@ export function PitWall({
               {((ready && !outOn) || prediction) && (
                 <PredictionPanel
                   prediction={prediction}
-                  playerCar={playerCar}
+                  config={config}
+                  lap={now.lap}
+                  hideChart={tab !== 'Chart'}
                   open={ready && !outOn}
                   onPredict={onPredict}
                   onCancel={onCancelPrediction}
