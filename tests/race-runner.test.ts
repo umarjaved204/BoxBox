@@ -237,10 +237,10 @@ test('no call can be made while lap 49 is in flight, or after it', () => {
 test('a rejected call shows an error, stops playing and is not sent again', () => {
   const { runner, worker, lap } = onGrid()
   runner.setPlaying(true)
-  runner.setCall('wet' as Compound)
+  runner.setCall('ultra' as Compound)
   vi.advanceTimersByTime(4000)
   worker(0).reply()
-  expect(runner.view().race.error).toBe('Unknown compound: wet')
+  expect(runner.view().race.error).toBe('Unknown compound: ultra')
   expect(runner.view()).toMatchObject({ playing: false, call: undefined })
   expect(lap()).toBe(0)
 
@@ -248,7 +248,7 @@ test('a rejected call shows an error, stops playing and is not sent again', () =
   worker(0).reply()
   expect(runner.view().race.error).toBeUndefined()
   expect(lap()).toBe(1)
-  expect(decisions(worker(0))).toEqual([[pit(1, 'wet' as Compound)], []])
+  expect(decisions(worker(0))).toEqual([[pit(1, 'ultra' as Compound)], []])
 })
 
 test('New race clears the call', () => {

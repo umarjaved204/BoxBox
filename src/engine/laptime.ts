@@ -1,6 +1,6 @@
 import { random } from './rng'
 import { tyreWear } from './tyres'
-import type { CarId, CarState, Driver, RaceConfig } from './types'
+import type { CarId, CarState, Driver, RaceConfig, TrackCondition } from './types'
 
 const FUEL_PER_LAP = 0.032
 const NOISE = 0.4
@@ -16,12 +16,13 @@ export function lapTime(
   driver: Driver,
   car: Pick<CarState, 'compound' | 'tyreAge'>,
   lap: number,
+  condition: TrackCondition,
 ): number {
   const tyre = tyres[car.compound]
   return (
     track.basePace +
     driver.pace +
-    tyre.offset +
+    tyre.offset[condition] +
     tyreWear(tyre, car.tyreAge, track.wearFactor) +
     FUEL_PER_LAP * (track.laps - lap) +
     lapNoise(seed, lap, driver.id)

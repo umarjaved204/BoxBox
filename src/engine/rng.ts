@@ -9,6 +9,11 @@ const PURPOSES = {
   retireSafetyCar: 5,
   incident: 6,
   safetyCarEnd: 7,
+  front: 8,
+  frontDistance: 9,
+  frontMove: 10,
+  rainEnd: 11,
+  trackChange: 12,
 } as const
 
 /** The car for draws that belong to the whole lap. */

@@ -74,9 +74,9 @@ export function receiveReply(race: RaceView, reply: FromRaceWorker): RaceView {
     // The worker kept nothing from a failed request.
     return { ...race, waiting: false, error: reply.message, calls: callsTo(race.history.at(-1)?.lap ?? 0) }
   }
-  const { lap, cars, safetyCar } = reply
+  const { lap, cars, safetyCar, weather } = reply
   // Lap N is entry N, so this adds the next lap and also drops the laps after a rewind.
-  const history = [...race.history.slice(0, lap), { lap, cars, safetyCar }]
+  const history = [...race.history.slice(0, lap), { lap, cars, safetyCar, weather }]
   const rewound = lap < race.history.length
   // A shorter attempt never replaces a longer one.
   const kept =

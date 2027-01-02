@@ -12,10 +12,10 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 
 ## Race rules
 
-- Races on several fictional tracks, all dry until milestone 4.4. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track, Alder Park, has 50 laps, and the values below are for that track.
+- Races on several fictional tracks, all dry until 4.4b turns rain on. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track, Alder Park, has 50 laps, and the values below are for that track.
 - 20 cars in 10 fictional teams. The player controls one car.
 - The grid order is fixed in the config. Each car starts 0.4 s* behind the one ahead.
-- Compounds are soft, medium and hard. Each car must use at least two. A finisher that does not gets 30 s added to its time.
+- Slicks are soft, medium and hard. Each car must use at least two compounds, or 30 s is added to its time at the finish. Using an intermediate or wet tyre lifts this rule.
 - **Pit calls:** a call for lap L means the car stops at the end of lap L and starts lap L+1 on new tyres. Calls on the final lap are invalid.
 - **Pit cost:** 22 s* normally, 12 s* when lap L is run under the safety car.
 - **Retirements:** each car has a 0.08%* chance per lap, about 0.8 retirements over 50 laps. A car that retires on lap L does not complete it, and any pit call it had is void. It keeps its time from the last full lap, sits below every running car and gets no 30 s penalty.
@@ -26,7 +26,7 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 
 - Every running car completes the full race distance. Known limitation: lapped cars do not cause traffic, and there are no blue flags (decision 20).
 - Pit stops have no random delay, and teammates never queue in the pits.
-- There is no weather until milestone 4.4.
+- Rain does not change passing, retirements, safety cars or tyre wear.
 - There are no tyre warm-up, DRS, damage or team orders.
 
 ## Lap time model
@@ -39,7 +39,7 @@ lap time = base pace + driver + compound + tyre wear + fuel + noise   (then traf
 |---|---|
 | Base pace | 90 s*, from the track |
 | Driver | 0 to 1.2 s* per car, from config |
-| Compound and wear | table below |
+| Compound and wear | tables below. The compound part depends on the track condition |
 | Fuel | 0.032 s* x laps remaining after this one |
 | Noise | `(u1 + u2 - 1) x 0.4` s*, from two keyed draws |
 
@@ -50,6 +50,18 @@ Wear is `track wear factor x (linear x age + 0.02 x max(0, age - cliff)^2)`, whe
 | Soft* | 0 | 0.090 | 14 |
 | Medium* | 0.5 | 0.055 | 23 |
 | Hard* | 0.8 | 0.035 | 34 |
+| Intermediate* | 5 | 0.060 | 25 |
+| Wet* | 8 | 0.060 | 30 |
+
+The offsets above are for a dry track. Seconds per lap for a new tyre on each track condition:
+
+| Compound | Dry | Damp | Wet |
+|---|---|---|---|
+| Soft* | 0 | 8 | 20 |
+| Medium* | 0.5 | 8.3 | 20.5 |
+| Hard* | 0.8 | 8.6 | 21 |
+| Intermediate* | 5 | 4 | 8.5 |
+| Wet* | 8 | 6.5 | 7 |
 
 On the 50-lap first track, a check of tyre time plus green-flag pit cost, with no traffic or noise, puts the best soft/hard, soft/medium and medium/hard one-stops within 2.3 s of each other. The best two-stop is about 4 s slower than the best one-stop. No plan is obviously right, so traffic and safety cars can decide it. `tests/strategy.test.ts` checks these numbers.
 
@@ -97,7 +109,16 @@ Rule 4 always uses the normal pit loss. That is safe after a safety car, because
 
 Once a rival has used two compounds, a stop under rule 3, the cheap stop rule or rule 4 is optional. It happens only if the predicted time on new tyres plus the pit loss on that lap beats staying out. A first stop does not have to pay back.
 
-It takes the compound with the lowest predicted tyre time over the remaining laps, and the softer one if two are level. If only one compound has been used, it must pick a different one.
+It takes the compound with the lowest predicted tyre time over the remaining laps, and the softer one if two are level. If it still needs a second compound, it must pick a different one.
+
+### In the rain
+
+Rivals see only the current track and the forecast. The forced stop on the second-to-last lap always comes first, and takes the best tyre for the track.
+
+- **Damp or wet track, or rain tyres on a dry track:** only the weather rule applies. It compares the best tyre for the track with staying out over the next 6 laps*, or fewer if the race ends sooner. On a dry track it uses all the remaining laps. Once the rain has stopped, it expects a damp track to dry after 4 laps*.
+- **Margin:** it stops if the gain beats the pit loss on that lap times `0.9 + 2.5 x (wear limit - 1)`*. That is 0.9 to 1.9 times the pit loss, so rivals do not all stop together.
+- **Late in the race:** the too late rule does not block a weather stop. On slicks on a wet track, the quickest rivals still stop with 2 laps left.
+- **Rain 3 laps* away or less:** a rival on slicks puts off every stop but the forced one. When rain is 1 lap away, a driver with a wear limit of 1.1* or less fits intermediates.
 
 ## Engine types
 
@@ -105,7 +126,8 @@ These match `src/engine/types.ts`.
 
 ```ts
 type CarId = number                     // stable id from the config, never a position
-type Compound = 'soft' | 'medium' | 'hard'
+type Compound = 'soft' | 'medium' | 'hard' | 'intermediate' | 'wet'
+type TrackCondition = 'dry' | 'damp' | 'wet'
 
 interface Track {
   id: string
@@ -115,13 +137,14 @@ interface Track {
   wearFactor: number
   pitLoss: number
   safetyCarPitLoss: number
+  rainChance: number                    // chance per lap that a front appears on a dry track
 }
 
 interface RaceConfig {
   seed: number                          // a 32-bit integer
   playerCar: CarId
   track: Track
-  tyres: Record<Compound, TyreParams>   // offset, linear, cliff
+  tyres: Record<Compound, TyreParams>   // offset per track condition, linear, cliff
   drivers: Driver[]                     // in grid order: id, name, team, pace, wearLimit, startCompound
 }
 
@@ -136,11 +159,18 @@ interface CarState {
   retiredOnLap?: number                 // missing while the car is running
 }
 
+interface Weather {
+  track: TrackCondition                 // on the next lap
+  raining: boolean
+  front: number | null                  // laps until rain is expected
+}
+
 interface RaceState {
   config: RaceConfig
   lap: number                           // laps completed; 0 is the grid
   cars: CarState[]                      // running order, then retired cars, latest first
   safetyCar: { lapsRun: number } | null // whether it is out on the next lap
+  weather: Weather
 }
 
 type Decision =
@@ -158,7 +188,7 @@ Positions and gaps are calculated from `totalTime`, not stored.
 2. Roll retirements.
 3. Calculate lap times, then apply traffic or safety car bunching.
 4. Apply pit stops and tyre ageing, then sort the cars.
-5. Set the safety car status for lap L+1.
+5. Set the safety car status and the weather for lap L+1.
 6. On the final lap, apply compound penalties and sort again.
 
 `step` throws on an invalid decision: an unknown type, the wrong lap, two of the same type on one lap, an unknown compound, a pit call on the final lap, for a retired car or when `playerCar` is not in the race. It also throws if the race has finished.
@@ -177,6 +207,8 @@ Positions and gaps are calculated from `totalTime`, not stored.
 | `retireSafetyCar` | retired car |
 | `incident` | lap |
 | `safetyCarEnd` | lap |
+| `front`, `frontDistance`, `frontMove` | lap |
+| `rainEnd`, `trackChange` | lap |
 
 Draws that belong to the lap use car `-1`. The hash is 32-bit MurmurHash3 over the four inputs as integers. Each purpose has a fixed number in `rng.ts`. A new purpose gets a new number, so existing draws never move.
 
@@ -201,9 +233,9 @@ Both races get the same draws: the same noise for every car on every lap, the sa
 A manual safety car:
 
 - **Can change** gaps, passes, tyre age, pit cost, when rivals stop, and so the result. It can also change later random safety cars, because a trigger that falls while it is out does nothing.
-- **Cannot change** which cars retire and on which lap, the laps where a random incident is drawn, or the weather once 4.4 adds it.
+- **Cannot change** which cars retire and on which lap, the laps where a random incident is drawn, or the weather.
 
-`tests/safety-car.test.ts` checks the retirements. The weather half of the test comes with 4.4a.
+`tests/safety-car.test.ts` checks the retirements and `tests/weather.test.ts` the weather.
 
 ## Predictions
 
@@ -213,30 +245,17 @@ Monte Carlo estimates finishing positions by running many copies of the race fro
 - State holds nothing about the future. For example, `safetyCar` stores laps already run, not when it will end.
 - The player's car follows the planned stops being tested. Without a plan, it follows the rival rules.
 
-## Weather (planned for 4.4)
+## Weather
 
-Nothing here is built yet. Exact values and formulas are settled in the 4.4 plan.
+Built in 4.4a and off on the live site, because Alder Park has a `rainChance` of 0. 4.4b adds the screen and turns rain on. `nextWeather` in `weather.ts` works out the next lap's weather from the current weather and draws for the whole lap. Nothing the player does can change it.
 
-- The track is dry, damp or wet on each lap, the same for every car.
-- Two more tyres, intermediate and wet, suit damp and wet laps. Each tyre loses time on a track it is not made for.
-- The weather comes from the race seed, so a race can be replayed exactly and a pit call never changes it.
-- The player and the rivals see the same forecast. It can be wrong, and it must not reveal the real future weather.
-- Rivals react to the current track and the forecast, never to the real future.
-- A car that has used an intermediate or wet tyre does not need two compounds, so it gets no 30 s penalty.
+- **Front:** while the track is dry, a front appears with the track's `rainChance` per lap, 3 to 8 laps away*. Each lap it vanishes (4%*), stands still (25%*) or comes one lap closer. So rain is never early, but it can be late or miss (decision 43).
+- **Rain:** starts on a damp track. Each lap it stops (12%*). If it goes on, a damp track turns wet (25%*).
+- **Drying:** once the rain has stopped, the track dries one step at a time (30%* per lap). A new front can appear only when it is dry.
 
-| Affected | Change |
-|---|---|
-| `Compound`, `RaceConfig.tyres` | add `intermediate` and `wet` |
-| `TyreParams` | pace on a dry, damp and wet track |
-| `Track` | how likely rain is |
-| `RaceState` | the current track condition and forecast, but no future weather |
-| `rng.ts` | new purposes with new numbers, so existing draws stay the same |
-| Lap time | depends on the track condition |
-| Compound penalty | skipped after an intermediate or wet tyre |
-| Rival rules | the forced stop follows the new penalty rule, tyre choice covers all five tyres, and a new rule handles a change in the weather |
-| Predictions | each run gets its own weather from its own seed |
+The state holds only the track on the next lap, whether it is raining and the front everyone can see. Predictions in Stage 5 get their own weather from their own seeds.
 
-`Decision` keeps its shape. A pit call can name the two new tyres.
+Measured on a laptop in Node, warm: a median of 0.9 ms for a full dry race, and 1.8 ms with constant rain fronts. That does not change decision 18, but 6.4 should measure rainy races too.
 
 ## Worker messages
 

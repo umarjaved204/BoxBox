@@ -3,6 +3,7 @@ import track from '../src/data/tracks/alder-park.json'
 import tyres from '../src/data/tyres.json'
 import { stintTime } from '../src/engine/tyres'
 import type { Compound } from '../src/engine/types'
+import { slick } from './slick'
 
 const compounds: Compound[] = ['soft', 'medium', 'hard']
 
@@ -51,12 +52,12 @@ test('the best two-stop is about 4 s slower than the best one-stop', () => {
 // Checks the wear formula, not the game data, so it keeps its own inputs:
 // wear factor 1 and 22 s per stop. Never tune src/data to match it.
 const reference = {
-  soft: { offset: 0, linear: 0.09, cliff: 14 },
-  medium: { offset: 0.5, linear: 0.055, cliff: 23 },
-  hard: { offset: 0.8, linear: 0.035, cliff: 34 },
+  soft: slick(0, 0.09, 14),
+  medium: slick(0.5, 0.055, 23),
+  hard: slick(0.8, 0.035, 34),
 }
 
-test.each<[seconds: number, stints: [Compound, laps: number][]]>([
+test.each<[seconds: number, stints: [keyof typeof reference, laps: number][]]>([
   [79.01, [['soft', 18], ['hard', 32]]],
   [80.65, [['soft', 21], ['medium', 29]]],
   [81.3, [['medium', 23], ['hard', 27]]],

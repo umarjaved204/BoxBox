@@ -122,7 +122,7 @@ test('behind the safety car only a stop loses places, and no car beats its own p
           const driver = drivers.find(({ id }) => id === car.id)
           const start = before.cars.find(({ id }) => id === car.id)
           if (!driver || !start) throw new Error(`No car ${car.id}`)
-          expect(car.lastLapTime).toBeGreaterThanOrEqual(lapTime({ ...config, seed }, driver, start, lap))
+          expect(car.lastLapTime).toBeGreaterThanOrEqual(lapTime({ ...config, seed }, driver, start, lap, 'dry'))
         }
       }
     }),

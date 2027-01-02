@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import { bestCompound, rivalStop } from '../src/engine/rivals'
-import type { CarState, Driver, RaceConfig, RaceState } from '../src/engine/types'
+import type { CarState, Driver, RaceConfig, RaceState, Weather } from '../src/engine/types'
+import tyres from '../src/data/tyres.json'
+import { slick } from './slick'
 
 const driver: Driver = {
   id: 2,
@@ -14,11 +16,13 @@ const driver: Driver = {
 const config: RaceConfig = {
   seed: 1,
   playerCar: 1,
-  track: { id: 'test', name: 'Test', laps: 50, basePace: 90, wearFactor: 1, pitLoss: 22, safetyCarPitLoss: 12 },
+  track: { id: 'test', name: 'Test', laps: 50, basePace: 90, wearFactor: 1, pitLoss: 22, safetyCarPitLoss: 12, rainChance: 0 },
   tyres: {
-    soft: { offset: 0, linear: 0.09, cliff: 14 },
-    medium: { offset: 0.5, linear: 0.055, cliff: 23 },
-    hard: { offset: 0.8, linear: 0.035, cliff: 34 },
+    soft: slick(0, 0.09, 14),
+    medium: slick(0.5, 0.055, 23),
+    hard: slick(0.8, 0.035, 34),
+    intermediate: tyres.intermediate,
+    wet: tyres.wet,
   },
   drivers: [driver],
 }
@@ -37,15 +41,16 @@ const rival: CarState = {
 function decide(
   lap: number,
   car: Partial<CarState>,
-  { laps = 50, others = [] as CarState[], safetyCar = null as RaceState['safetyCar'] } = {},
+  { laps = 50, others = [] as CarState[], safetyCar = null as RaceState['safetyCar'], weather = {} as Partial<Weather>, wearLimit = 1.2 } = {},
 ) {
   const state: RaceState = {
     config: { ...config, track: { ...config.track, laps } },
     lap: lap - 1,
     safetyCar,
+    weather: { track: 'dry', raining: false, front: null, ...weather },
     cars: [{ ...rival, ...car }, ...others],
   }
-  return rivalStop(state, { ...rival, ...car }, driver)
+  return rivalStop(state, { ...rival, ...car }, { ...driver, wearLimit })
 }
 
 /** The laps on which the rival would stop, asked separately for each lap. */
@@ -65,7 +70,7 @@ test('a rival that has used one compound must change to another', () => {
 
 test('a tie goes to the softer compound', () => {
   const { hard } = config.tyres
-  const level = { ...config, tyres: { soft: hard, medium: hard, hard } }
+  const level = { ...config, tyres: { ...config.tyres, soft: hard, medium: hard } }
   expect(bestCompound(level, ['soft', 'hard'], 10)).toBe('soft')
   expect(bestCompound(level, ['soft'], 10)).toBe('medium')
 })
@@ -152,4 +157,57 @@ test('a second stop under the safety car has to pay back its lower cost', () => 
   expect(decide(41, car)).toBeUndefined()
   expect(decide(41, car, { safetyCar: { lapsRun: 0 } })).toBe('soft')
   expect(decide(41, { ...car, tyreAge: 10 }, { safetyCar: { lapsRun: 0 } })).toBeUndefined()
+})
+
+const wet: Partial<Weather> = { track: 'wet', raining: true }
+const damp: Partial<Weather> = { track: 'damp', raining: true }
+const inters: Partial<CarState> = { compound: 'intermediate', usedCompounds: ['soft', 'intermediate'] }
+const twoSlicks: Partial<CarState> = { usedCompounds: ['medium', 'soft'] }
+
+test('a rival on slicks fits wets on a wet track', () => {
+  expect(decide(30, {}, { weather: wet })).toBe('wet')
+})
+
+test('on a damp track, less patient rivals fit intermediates first', () => {
+  expect(decide(30, {}, { weather: damp, wearLimit: 1 })).toBe('intermediate')
+  expect(decide(30, {}, { weather: damp, wearLimit: 1.4 })).toBeUndefined()
+})
+
+test('a cheap stop under the safety car makes more rivals change to rain tyres', () => {
+  expect(decide(30, {}, { weather: damp })).toBeUndefined()
+  expect(decide(30, {}, { weather: damp, safetyCar: { lapsRun: 0 } })).toBe('intermediate')
+})
+
+test('a rival goes back to slicks when the track is dry, and not before', () => {
+  expect(decide(30, inters)).toBe('soft')
+  expect(decide(30, inters, { weather: { track: 'damp', raining: true } })).toBeUndefined()
+})
+
+test('a worn rival waits for rain that is 3 laps away or less', () => {
+  const worn = { tyreAge: 20 }
+  expect(decide(25, worn, { weather: { front: 4 } })).toBeDefined()
+  expect(decide(25, worn, { weather: { front: 3 } })).toBeUndefined()
+  expect(decide(49, worn, { weather: { front: 1 } })).toBeDefined() // The forced stop never waits.
+})
+
+test('only the boldest rivals stop on the forecast, one lap before the rain', () => {
+  expect(decide(30, {}, { weather: { front: 1 }, wearLimit: 1.1 })).toBe('intermediate')
+  expect(decide(30, {}, { weather: { front: 2 }, wearLimit: 1.1 })).toBeUndefined()
+  expect(decide(30, {}, { weather: { front: 1 }, wearLimit: 1.15 })).toBeUndefined()
+  expect(decide(46, {}, { weather: { front: 1 }, wearLimit: 1.1 })).toBeUndefined()
+})
+
+test('in the last laps on the wrong tyre, a rival stops only while it still pays', () => {
+  expect(decide(47, twoSlicks, { weather: wet })).toBe('wet')
+  expect(decide(48, twoSlicks, { weather: wet })).toBeUndefined()
+  expect(decide(48, twoSlicks, { weather: wet, wearLimit: 1 })).toBe('wet')
+  expect(decide(49, twoSlicks, { weather: wet, wearLimit: 1 })).toBeUndefined()
+  expect(decide(46, twoSlicks, { weather: damp })).toBeUndefined()
+})
+
+test('the forced stop on lap 49 happens in the rain too, on the best tyre for the track', () => {
+  expect(decide(49, {}, { weather: wet, wearLimit: 1.4 })).toBe('wet')
+  expect(decide(49, {}, { weather: damp, wearLimit: 1.4 })).toBe('intermediate')
+  expect(decide(49, { compound: 'intermediate', usedCompounds: ['intermediate'] }, { weather: wet })).toBeUndefined()
+  expect(decide(50, {}, { weather: wet })).toBeUndefined()
 })

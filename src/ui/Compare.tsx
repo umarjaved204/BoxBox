@@ -1,5 +1,6 @@
 import { COMPOUND_PENALTY } from '../engine/step'
-import type { CarId, RaceConfig } from '../engine/types'
+import { needsSecondCompound } from '../engine/tyres'
+import type { CarId, Compound, RaceConfig } from '../engine/types'
 import { gapText, lapTimeText } from './format'
 import type { Run } from './raceState'
 import { TyreBadge } from './TyreBadge'
@@ -42,7 +43,7 @@ export function Compare({ config, before, now, lap }: Props) {
     { name: 'Before', ...old },
     { name: 'Now', ...current },
   ]
-  const penalty = (usedCompounds: number) => shared === config.track.laps && usedCompounds < 2
+  const penalty = (usedCompounds: Compound[]) => shared === config.track.laps && needsSecondCompound(usedCompounds)
   const rows = [
     { name: 'Position', cells: columns.map(({ out, place }) => (out ? 'Out' : `P${place}`)) },
     { name: 'Gap to leader', cells: columns.map(({ out, place, gap }) => (out ? '-' : place === 1 ? 'Leader' : gapText(gap))) },
@@ -50,7 +51,7 @@ export function Compare({ config, before, now, lap }: Props) {
       name: 'Race time',
       cells: columns.map(({ out, car }) => {
         if (out) return '-'
-        return lapTimeText(car.totalTime) + (penalty(car.usedCompounds.length) ? `, with ${COMPOUND_PENALTY} s penalty` : '')
+        return lapTimeText(car.totalTime) + (penalty(car.usedCompounds) ? `, with ${COMPOUND_PENALTY} s penalty` : '')
       }),
     },
   ]

@@ -3,7 +3,9 @@ import { rivalStop } from './rivals'
 import { random, WHOLE_LAP, type Purpose } from './rng'
 import { followSafetyCar, nextSafetyCar, pitLoss, SAFETY_CAR_WEAR } from './safetycar'
 import { applyTraffic, MIN_GAP } from './traffic'
+import { needsSecondCompound } from './tyres'
 import type { CarId, CarState, Compound, Decision, RaceConfig, RaceState } from './types'
+import { nextWeather } from './weather'
 
 /** Seconds added at the finish to a car that used only one compound. */
 export const COMPOUND_PENALTY = 30
@@ -40,6 +42,7 @@ export function createRace(config: RaceConfig): RaceState {
       pitLaps: [],
     })),
     safetyCar: null,
+    weather: { track: 'dry', raining: false, front: null },
   }
 }
 
@@ -104,7 +107,7 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
     const driver = config.drivers.find((driver) => driver.id === car.id)
     if (!driver) throw new Error(`Car ${car.id} has no driver`)
     stops.set(car.id, car.id === config.playerCar ? playerStop : rivalStop(state, car, driver))
-    return { car, cleanTime: lapTime(config, driver, car, lap) }
+    return { car, cleanTime: lapTime(config, driver, car, lap, state.weather.track) }
   })
   const runners = safetyCar
     ? followSafetyCar(clean, config.track, safetyCar)
@@ -130,7 +133,7 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
 
   if (lap === config.track.laps) {
     for (const car of cars) {
-      if (car.usedCompounds.length < 2) car.totalTime += COMPOUND_PENALTY
+      if (needsSecondCompound(car.usedCompounds)) car.totalTime += COMPOUND_PENALTY
     }
   }
 
@@ -146,5 +149,6 @@ export function step(state: RaceState, decisions: Decision[]): RaceState {
     lap,
     cars: [...cars, ...retired],
     safetyCar: nextSafetyCar(safetyCar, triggered, draw(WHOLE_LAP, 'safetyCarEnd')),
+    weather: nextWeather(state.weather, config.track.rainChance, (purpose) => draw(WHOLE_LAP, purpose)),
   }
 }

@@ -31,7 +31,7 @@ test('a lap adds the lap time to the total and ages the tyres', () => {
   const before = createRace({ ...config, drivers: [driver] })
   const [car] = before.cars
   if (!car) throw new Error('No cars')
-  const time = lapTime(config, driver, car, 1)
+  const time = lapTime(config, driver, car, 1, 'dry')
 
   const after = step(before, [])
   expect(after.lap).toBe(1)
