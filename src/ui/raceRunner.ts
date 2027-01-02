@@ -31,6 +31,8 @@ export interface Prediction {
   done: number
   /** Set once it is done. */
   positionCounts?: PositionCounts
+  /** How long the runs took, set with the result. */
+  ms?: number
   error?: string
   /** The last result for another call from the same lap. */
   before?: Prediction
@@ -123,7 +125,7 @@ export function createRunner(
     current.onmessage = ({ data }: MessageEvent<FromPredictionWorker>) => {
       if (predictionWorker !== current) return
       if (data.type === 'progress') show({ prediction: { lap, decisions, before, done: data.done } })
-      else if (data.type === 'result') finish({ positionCounts: data.positionCounts })
+      else if (data.type === 'result') finish({ positionCounts: data.positionCounts, ms: data.ms })
       else finish({ error: data.message })
     }
     current.onerror = () => {

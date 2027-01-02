@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 5.4c done.
-**Next:** 5.5
+**Now:** 5.5 done, and with it Stage 5.
+**Next:** 6.1
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -55,7 +55,7 @@ Done when: changing one pit call leaves unrelated random events, including the w
 - [x] 5.4 Add 3 contrasting tracks
 - [x] 5.4b Replace them with Singapore, Bahrain and Spa, and set the team colours
 - [x] 5.4c Add eight more real circuits, twelve tracks in all
-- [ ] 5.5 Benchmark runs per second
+- [x] 5.5 Benchmark runs per second
 
 Done when: the screen stays responsive and the measured speed is in the README.
 

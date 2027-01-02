@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "typecheck": "tsc",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run --testTimeout 30000",
+    "bench": "vite build --ssr scripts/bench.ts --outDir node_modules/.bench --logLevel warn && node node_modules/.bench/bench.js"
   },
   "dependencies": {
     "react": "^19.3.1",

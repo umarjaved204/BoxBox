@@ -285,6 +285,7 @@ Monte Carlo estimates finishing positions by running 1,000 copies of the race fr
 - State holds nothing about the future. For example, `safetyCar` stores laps already run, not when it will end.
 - The player's calls apply on the next lap, including staying out and a manual safety car. After that lap, the player's car follows the rival rules (decision 51).
 - Retirements are counted apart from finishing positions.
+- The worker times the runs, and the result shows it. Measured speeds are in decision 62.
 
 ## Weather
 
@@ -374,7 +375,7 @@ type PositionCounts = Record<CarId, number[]>   // runs per position, then retir
 
 type FromPredictionWorker =
   | { type: 'progress'; done: number }          // every 50 runs
-  | { type: 'result'; positionCounts: PositionCounts }
+  | { type: 'result'; positionCounts: PositionCounts; ms: number }   // ms: time for the runs alone
   | { type: 'error'; message: string }
 ```
 
@@ -408,6 +409,7 @@ src/worker/          messages, race worker, prediction worker
 src/ui/              components, charts, state
 src/data/            one JSON per track and a list of them, tyres as JSON, drivers as TypeScript
 server/              auth, saves, leaderboard, D1 migrations (Stage 6)
+scripts/bench.ts     prediction and replay speed in Node
 scripts/calibrate/   offline tyre fitting from OpenF1 data
 tests/               unit, property, e2e
 .github/workflows/   lint, typecheck, test, build, deploy

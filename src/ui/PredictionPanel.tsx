@@ -53,7 +53,10 @@ export function PredictionPanel({ prediction, config, lap, hideChart, open, onPr
           )}
           <p role="status">{counts && resultText(counts)}</p>
           {prediction && !prediction.error && (
-            <p className="text-muted">After lap {prediction.lap + 1}, your car pits like a rival.</p>
+            <p className="text-muted">
+              After lap {prediction.lap + 1}, your car pits like a rival.
+              {prediction.ms !== undefined && ` Simulated in ${(prediction.ms / 1000).toFixed(1)} s.`}
+            </p>
           )}
           {prediction?.error && (
             <p role="alert" className="text-alert">
