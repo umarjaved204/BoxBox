@@ -11,7 +11,7 @@ import { advanceRace, receiveReply, rewindRace, startRace, type RaceView, type R
 import type { ToRaceWorker } from '../src/worker/messages'
 import { handleMessage, type LiveRace } from '../src/worker/race'
 
-const config: RaceConfig = { seed: 253, playerCar: 11, track, tyres, drivers }
+const config: RaceConfig = { seed: 92, playerCar: 11, track, tyres, drivers }
 const pit = (lap: number): Decision => ({ lap, type: 'pit', compound: 'hard' })
 const safetyCar = (lap: number): Decision => ({ lap, type: 'safetyCar' })
 
@@ -96,17 +96,17 @@ test('a failed rewind keeps nothing, and a new race forgets the kept run', () =>
   expect(startRace(game.race(), config).race.kept).toBeUndefined()
 })
 
-test('on seed 253, boxing under the safety car instead of on lap 16 turns P14 into P7', () => {
+test('on seed 92, boxing under the safety car instead of on lap 16 turns P11 into P7', () => {
   const game = play()
   game.runTo(50, [pit(16)])
   game.rewind(15)
   game.runTo(50, [pit(18)])
   const html = table(game.race())
   expect(html).toContain('after lap 50')
-  expect(html).toContain('|Position|P14|P7|')
+  expect(html).toContain('|Position|P11|P7|')
   expect(html).toMatch(/\|Stops\|H\|Lap 16, hard\|H\|Lap 18, hard\|/)
-  expect(html).toMatch(/Now: 7 places higher, [\d.]+ s faster\./)
-  expect(html).toContain('Retirements and random safety cars were the same in both runs.')
+  expect(html).toMatch(/Now: 4 places higher, [\d.]+ s faster\./)
+  expect(html).toContain('Retirements, random safety cars and the weather were the same in both runs.')
   // The difference follows the lap: behind the safety car on lap 17, the two have not both stopped.
   expect(table(game.race(), 17)).toMatch(/\|Stops\|H\|Lap 16, hard\|None\|/)
 })

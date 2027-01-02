@@ -46,6 +46,9 @@ export function GapChart({ config, history, rival, onRival, compare, rewind }: P
   const points = (list?: number[]) => list?.map((gap, lap) => `${lap},${gap}`).join(' ')
 
   const safetyCarLaps = history.slice(0, -1).filter(({ safetyCar }) => safetyCar).map(({ lap }) => lap + 1)
+  /** The track while a lap was driven. The grid has none. */
+  const trackOn = (lap: number) => history[lap - 1]?.weather.track
+  const rainLaps = history.filter(({ lap }) => (trackOn(lap) ?? 'dry') !== 'dry').map(({ lap }) => lap)
   const summary = lapSummary(lap, gap(playerCar, lap), gap(rival, lap), rivalName)
   const shared = Math.min(end(playerCar), end(rival))
   const playerAhead = (gap(playerCar, shared) ?? 0) <= (gap(rival, shared) ?? 0)
@@ -121,6 +124,17 @@ export function GapChart({ config, history, rival, onRival, compare, rewind }: P
           >
             {safetyCarLaps.map((lap) => (
               <rect key={lap} x={lap - 1} y={top} width={1} height={max - top} className="fill-medium/20" />
+            ))}
+            {/* A strip along the bottom, so it stays clear on laps behind the safety car. */}
+            {rainLaps.map((lap) => (
+              <rect
+                key={lap}
+                x={lap - 1}
+                y={max - (max - top) * 0.06}
+                width={1}
+                height={(max - top) * 0.06}
+                className={trackOn(lap) === 'wet' ? 'fill-wet' : 'fill-wet/40'}
+              />
             ))}
             {drivers
               .filter(({ id }) => id !== playerCar && id !== rival)
@@ -233,6 +247,7 @@ export function GapChart({ config, history, rival, onRival, compare, rewind }: P
       <p className="mt-1 text-xs text-muted">
         Thick line: you. Dashed line: {rivalName}. {before && 'Dotted line: you, before the rewind. '}Thin lines: other cars, which can run off the bottom. When the leader
         pits, every gap jumps.{safetyCarLaps.length > 0 && ' Yellow laps are behind the safety car.'}
+        {rainLaps.length > 0 && ' Blue strip: damp track, or brighter for a wet one.'}
       </p>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-muted">Show as table</summary>
@@ -248,6 +263,7 @@ export function GapChart({ config, history, rival, onRival, compare, rewind }: P
                   </th>
                 ))}
                 {compare && <th scope="col">Before</th>}
+                <th scope="col">Track</th>
               </tr>
             </thead>
             <tbody>
@@ -261,6 +277,7 @@ export function GapChart({ config, history, rival, onRival, compare, rewind }: P
                     </td>
                   ))}
                   {compare && <td>{beforeText(lap)}</td>}
+                  <td>{trackOn(lap) ?? '-'}</td>
                 </tr>
               ))}
             </tbody>
