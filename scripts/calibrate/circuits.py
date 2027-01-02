@@ -7,7 +7,10 @@ from download import fetch, races
 from fit import FUEL_EFFECTS, FUEL_KG, TODAY, track_factors
 from laps import clean_laps, flag_periods, is_wet, seconds
 
-CIRCUITS = ("Singapore", "Sakhir", "Spa-Francorchamps")
+CIRCUITS = (
+    "Yas Marina Circuit", "Austin", "Sakhir", "Jeddah", "Melbourne", "Miami", "Monza", "Silverstone", "Singapore",
+    "Spa-Francorchamps", "Suzuka",
+)
 NEARBY = 8  # laps either side of a stop that give the driver's normal lap time
 
 
