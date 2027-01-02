@@ -5,7 +5,7 @@ import tyres from '../src/data/tyres.json'
 import { replay } from '../src/engine/replay'
 import type { Compound, RaceConfig } from '../src/engine/types'
 import { createRunner, type RaceWorker } from '../src/ui/raceRunner'
-import type { FromRaceWorker, ToRaceWorker } from '../src/worker/messages'
+import type { FromPredictionWorker, FromRaceWorker, ToPredictionWorker, ToRaceWorker } from '../src/worker/messages'
 import { handleMessage, type LiveRace } from '../src/worker/race'
 
 const config: RaceConfig = { seed: 1, playerCar: 11, track, tyres, drivers }
@@ -35,14 +35,35 @@ function fakeWorker() {
   return worker
 }
 
+/** A prediction worker that says only what a test tells it to. */
+function fakePredictionWorker() {
+  const worker = {
+    onmessage: null as ((event: { data: FromPredictionWorker }) => void) | null,
+    onerror: null as (() => void) | null,
+    postMessage: vi.fn((message: ToPredictionWorker) => void structuredClone(message)),
+    terminate: vi.fn(),
+    say: (data: FromPredictionWorker) => worker.onmessage?.({ data }),
+  }
+  return worker
+}
+
 /** A runner with its race on the grid, and every worker it has made. */
 function onGrid(raceConfig = config) {
   const workers: ReturnType<typeof fakeWorker>[] = []
-  const runner = createRunner(raceConfig, () => {
-    const worker = fakeWorker()
-    workers.push(worker)
-    return worker as unknown as RaceWorker
-  })
+  const predictions: ReturnType<typeof fakePredictionWorker>[] = []
+  const runner = createRunner(
+    raceConfig,
+    () => {
+      const worker = fakeWorker()
+      workers.push(worker)
+      return worker as unknown as RaceWorker
+    },
+    () => {
+      const worker = fakePredictionWorker()
+      predictions.push(worker)
+      return worker as unknown as RaceWorker
+    },
+  )
   const worker = (index: number) => {
     const found = workers[index]
     if (!found) throw new Error(`There is no worker ${index}`)
@@ -52,7 +73,12 @@ function onGrid(raceConfig = config) {
   worker(0).reply()
   const sent = (index: number) => worker(index).postMessage.mock.calls.length
   const lap = () => runner.view().race.history.at(-1)?.lap
-  return { runner, workers, worker, sent, lap }
+  const prediction = (index: number) => {
+    const found = predictions[index]
+    if (!found) throw new Error(`There is no prediction worker ${index}`)
+    return found
+  }
+  return { runner, workers, worker, sent, lap, predictions, prediction }
 }
 
 test.each([
@@ -369,4 +395,119 @@ test('nothing can be rewound after a crash', () => {
   const before = sent(0)
   runner.rewind(2)
   expect(sent(0)).toBe(before)
+})
+
+const result: FromPredictionWorker = { type: 'result', positionCounts: { 11: [1000] } }
+
+test('a prediction sends the last lap with the waiting calls, and shows progress and then the result', () => {
+  const { runner, prediction } = onGrid()
+  runner.setCall('hard')
+  runner.setSafetyCarCall(true)
+  runner.predict()
+  const decisions = [{ lap: 1, type: 'pit', compound: 'hard' }, { lap: 1, type: 'safetyCar' }]
+  expect(prediction(0).postMessage.mock.calls[0]?.[0]).toEqual({ state: replay(config, [], 0), decisions, runs: 1000 })
+  expect(runner.view()).toMatchObject({ call: 'hard', safetyCarCall: true, prediction: { lap: 0, decisions, done: 0 } })
+  prediction(0).say({ type: 'progress', done: 50 })
+  expect(runner.view().prediction?.done).toBe(50)
+  prediction(0).say(result)
+  expect(runner.view().prediction?.positionCounts).toEqual({ 11: [1000] })
+  expect(prediction(0).terminate).toHaveBeenCalledOnce()
+})
+
+test('progress never puts off the next lap, and the result keeps its own lap and call', () => {
+  const { runner, worker, sent, lap, prediction } = onGrid()
+  runner.setPlaying(true)
+  runner.predict()
+  for (let i = 1; i <= 8; i++) {
+    vi.advanceTimersByTime(500)
+    prediction(0).say({ type: 'progress', done: i * 50 })
+  }
+  expect(sent(0)).toBe(2)
+  worker(0).reply()
+  runner.setCall('soft')
+  prediction(0).say(result)
+  expect(lap()).toBe(1)
+  expect(runner.view()).toMatchObject({ playing: true, prediction: { lap: 0, decisions: [], done: 1000 } })
+})
+
+test.each(['cancel', 'rewind', 'new race', 'stop'])('%s ends a prediction, and nothing late from it counts', (action) => {
+  const { runner, worker, lap, prediction } = onGrid()
+  runner.advance()
+  worker(0).reply()
+  runner.predict()
+  if (action === 'cancel') runner.cancelPrediction()
+  if (action === 'rewind') runner.rewind(0)
+  if (action === 'new race') runner.start({ ...config, seed: 2 })
+  if (action === 'stop') runner.stop()
+  expect(prediction(0).terminate).toHaveBeenCalledOnce()
+  prediction(0).say({ type: 'progress', done: 100 })
+  prediction(0).say(result)
+  prediction(0).onerror?.()
+  expect(runner.view().prediction).toBeUndefined()
+  if (action !== 'cancel') return
+  expect(worker(0).terminate).not.toHaveBeenCalled()
+  runner.advance()
+  worker(0).reply()
+  expect(lap()).toBe(2)
+})
+
+test('a rewind and a new race also clear a finished prediction', () => {
+  const { runner, worker, prediction } = onGrid()
+  runner.advance()
+  worker(0).reply()
+  runner.predict()
+  prediction(0).say(result)
+  runner.rewind(0)
+  expect(runner.view().prediction).toBeUndefined()
+  worker(0).reply()
+  runner.predict()
+  prediction(1).say(result)
+  runner.start(config)
+  expect(runner.view().prediction).toBeUndefined()
+})
+
+test('predicting again replaces the one that is running', () => {
+  const { runner, prediction } = onGrid()
+  runner.predict()
+  runner.setCall('soft')
+  runner.predict()
+  expect(prediction(0).terminate).toHaveBeenCalledOnce()
+  prediction(0).say(result)
+  expect(runner.view().prediction).toMatchObject({ done: 0, decisions: [{ compound: 'soft' }] })
+})
+
+test('a failed prediction leaves the race running, and another can start', () => {
+  const { runner, worker, lap, prediction } = onGrid()
+  runner.predict()
+  prediction(0).onerror?.()
+  expect(runner.view().prediction?.error).toContain('stopped working')
+  runner.predict()
+  expect(runner.view().prediction?.error).toBeUndefined()
+  prediction(1).say({ type: 'error', message: 'No' })
+  expect(runner.view().prediction?.error).toBe('No')
+  runner.advance()
+  worker(0).reply()
+  expect(lap()).toBe(1)
+  expect(runner.view().race.error).toBeUndefined()
+})
+
+test('no prediction starts while a lap is in flight, after the finish or once the player is out', () => {
+  const short = onGrid({ ...config, track: { ...track, laps: 2 } })
+  short.runner.advance()
+  short.runner.predict()
+  short.worker(0).reply()
+  short.runner.advance()
+  short.worker(0).reply()
+  short.runner.predict()
+  expect(short.lap()).toBe(2)
+  expect(short.predictions).toHaveLength(0)
+
+  // The player retires on lap 30 of this race.
+  const out = onGrid({ ...config, seed: 349 })
+  for (let i = 0; i < 30; i++) {
+    out.runner.advance()
+    out.worker(0).reply()
+  }
+  out.runner.predict()
+  expect(out.predictions).toHaveLength(0)
 })
