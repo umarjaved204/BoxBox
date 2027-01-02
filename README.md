@@ -2,7 +2,7 @@
 
 An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. You can rewind to any lap, try another call and compare the two runs.
 
-**Work in progress.** You can play a full race today. A speed benchmark is next.
+**Work in progress.** You can play a full race today. Accounts, cloud saves and leaderboards are next.
 
 ## What works now
 
@@ -41,6 +41,19 @@ Rewind and comparison rely on this. So will the leaderboard, where the server wi
 - [Architecture](docs/ARCHITECTURE.md): race rules, lap time model and worker messages
 - [Decisions](docs/DECISIONS.md): why things are the way they are
 
+### Prediction speed
+
+A prediction simulates 1,000 races to the finish in a second Web Worker, so the page keeps running. In Chrome 159 on a laptop (Intel i5-1235U, January 2027), the production build took:
+
+| 1,000 races | Plugged in | On battery |
+|---|---|---|
+| Spa, 44 laps, from the grid | 1.3 s (775 per second) | 2.6 s (385 per second) |
+| Spa, from half distance | 0.7 s (1,393 per second) | 1.4 s (694 per second) |
+| Singapore, 62 laps, from the grid | 1.7 s (575 per second) | 3.3 s (304 per second) |
+| Singapore, from half distance | 0.9 s (1,063 per second) | 1.8 s (559 per second) |
+
+Each figure is the median of five predictions. To repeat it, press Predict finish: the result says how long it took. `npm run bench` measures the engine alone in Node. Phones have not been measured yet. Decision 62 in [Decisions](docs/DECISIONS.md) has the details.
+
 ## Run it locally
 
 You need Node.js 24.
@@ -56,6 +69,7 @@ npm run dev
 | `npm run typecheck` | Checks the types |
 | `npm test` | Runs the unit and property tests |
 | `npm run build` | Builds the site into `dist` |
+| `npm run bench` | Measures the speed of predictions and replays, in about a minute |
 
 Built with React, Vite, Tailwind CSS, Vitest and fast-check, and deployed to Cloudflare Workers.
 

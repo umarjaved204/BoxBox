@@ -86,6 +86,16 @@ For 6.4:
 - Keep any race state carried between requests on the server, or sign it and have the server check the signature. Never trust state sent back by the browser.
 - Measure the split replay on Cloudflare too, and judge it by the cold 95th percentile.
 
+Measured again in 5.5, now with safety cars and rain in the engine: a 62-lap replay at Singapore with two player stops, in 40 new Node 24 processes on the same laptop, on battery.
+
+| Run in the process | Median | 95th percentile |
+|---|---|---|
+| First | 25.0 ms | 31.3 ms |
+| Second | 10.1 ms | 13.4 ms |
+| After 300 runs | 3.0 ms | 5.6 ms |
+
+Battery power roughly halves this laptop's speed (decision 62), and the power state in 2.6 was not written down, so the two tables cannot be compared directly. Expect 6.4 to be no better than 2.8.
+
 ## 19. TypeScript 6.0, not 7
 The current `typescript-eslint` (8.79.0) accepts only TypeScript versions below 6.1, and lint enforces the engine rules. Upgrade when it supports 7.
 
@@ -299,7 +309,7 @@ This swaps 5.3 and 5.4. Each track is balanced around the tyre values, so changi
 Built in 5.1. This replaces the planned list of future stops, because no screen lets the player enter one. Staying out for the rest of the race would not be a fair guess either. The cost is that a prediction is not about the player's own plan, so the choice is labelled "Stay out this lap" and every result says what happens after it.
 
 ## 52. 1,000 runs, when the player asks
-A percentage is then within about 3 points, 95% of the time. In Edge on the development laptop, predictions took from 0.8 to 3.1 s across four tests, and the cause of that spread is not known yet. Predicting on every lap would use battery on phones and often be out of date at 4x. 5.5 measures the speed properly.
+A percentage is then within about 3 points, 95% of the time. In Edge on the development laptop, predictions took from 0.8 to 3.1 s across four tests, and decision 62 gives the likely causes of that spread. Predicting on every lap would use battery on phones and often be out of date at 4x. Decision 62 measures the speed properly.
 
 ## 53. Fitted tyre values must earn their place
 For 5.3a. A fitted value replaces a hand-picked one only if its uncertainty is small and soft, medium and hard keep their order. The exact limit is written down before any fit is run. If the fit does not beat today's values on the 2025 races, which it has not seen, no tyre value changes. Rain tyres stay hand-picked.
@@ -397,3 +407,16 @@ Balance, measured as in decision 58:
 Silverstone had one dry race, and Melbourne and Miami had two. Wear moved a lot between seasons at Monza (0.41 to 2.13), Suzuka (0.89 to 2.69) and Melbourne (0.35 to 1.32), so those are rough.
 
 New race uses a dropdown, because a card for each track does not fit on a phone.
+
+## 62. Predictions are fast enough, so the engine stays as it is
+Measured in 5.5. The goal was 1,000 runs from the grid in under 3 s on a laptop and 6 s on a phone.
+
+The README has the browser figures. They come from the worker's own clock, in the production build in Chrome 159 without a visible window, on an Intel i5-1235U. Plugged in, every case passes. On battery, Singapore from the grid takes 3.3 s, just over. Edge 159 on battery took 3.2 s at Spa from the grid and 1.7 s from half distance. No phone has been measured.
+
+**Why the speed varies:** the laptop, not the code. The same program ran about 1,440 to 1,790 races per second on the processor's fast cores and 1,030 to 1,140 on its slow ones. Battery power roughly halves the speed again. This probably explains the spread in decision 52.
+
+**Does the page stay smooth?** At 4x in Chrome on battery, no pause over 50 ms fell on a prediction starting or finishing in 14 logged predictions. Page load and the first laps caused pauses of 50 to 90 ms. In an earlier test of 7 predictions there was one pause of 320 ms. Its cause is not known, and it did not come back.
+
+**Why nothing was sped up:** a profile showed the time spread over many small parts. The largest single one, finding each car's driver, was replaced with a lookup, which made no gain, so it was taken out.
+
+**Why not Vitest's benchmark tool:** it was the plan, but it loads modules in a way that made the engine about half as fast, and it warns about this itself. `npm run bench` bundles the engine with Vite instead, as the site does. CI does not check times, because its machines vary too much. `npm test` gives each test 30 s, because the default 5 s was not enough on battery.
