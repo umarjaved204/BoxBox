@@ -1,4 +1,5 @@
 import { COMPOUND_PENALTY } from '../engine/step'
+import { needsSecondCompound } from '../engine/tyres'
 import type { CarState, RaceConfig } from '../engine/types'
 import { gapText, lapTimeText } from './format'
 import { TyreBadge } from './TyreBadge'
@@ -16,7 +17,7 @@ export function TimingTower({ config, lap, cars }: Props) {
 
   function status(car: CarState) {
     if (car.retiredOnLap) return `retired on lap ${car.retiredOnLap}`
-    if (lap === track.laps && car.usedCompounds.length < 2) return `+${COMPOUND_PENALTY} s penalty`
+    if (lap === track.laps && needsSecondCompound(car.usedCompounds)) return `+${COMPOUND_PENALTY} s penalty`
     return car.pitLaps.includes(lap) ? 'Pit' : ''
   }
 

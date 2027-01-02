@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { COMPOUND_PENALTY } from '../engine/step'
+import { needsSecondCompound } from '../engine/tyres'
 import type { Compound } from '../engine/types'
 import { GapChart } from './GapChart'
 import { NewRaceDialog } from './NewRaceDialog'
@@ -58,7 +59,7 @@ export function PitWall({
   if (now) status = playing ? 'Playing' : `Lap ${now.lap} of ${track.laps}, you are ${outOn ? 'out' : position}`
   if (player && finished) {
     status = outOn ? `Finished: you retired on lap ${outOn}` : `Finished: you are ${position}`
-    if (!outOn && player.usedCompounds.length < 2) {
+    if (!outOn && needsSecondCompound(player.usedCompounds)) {
       status += `, with a ${COMPOUND_PENALTY} s penalty for using only one compound`
     }
   }

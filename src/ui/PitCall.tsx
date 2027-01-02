@@ -1,4 +1,5 @@
 import { pitLoss } from '../engine/safetycar'
+import { needsSecondCompound } from '../engine/tyres'
 import type { CarState, Compound, RaceConfig, RaceState } from '../engine/types'
 import { useCallKeys } from './callKey'
 import { closeUp, rejoin } from './rejoin'
@@ -29,7 +30,7 @@ export function PitCall({ config, cars, safetyCar, lap, call, onCall }: Props) {
   const cost = pitLoss({ config, safetyCar })
   const { position, behind } = rejoin(safetyCar ? closeUp(cars, track, safetyCar) : cars, playerCar, cost)
   const rival = drivers.find(({ id }) => id === behind)?.name
-  const needsCompound = cars.some(({ id, usedCompounds }) => id === playerCar && usedCompounds.length < 2)
+  const needsCompound = cars.some(({ id, usedCompounds }) => id === playerCar && needsSecondCompound(usedCompounds))
 
   let message = 'Staying out'
   if (!open) message = 'Too late to stop: only the final lap is left'
