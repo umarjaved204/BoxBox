@@ -216,7 +216,15 @@ Built in 4.3. The page already holds every lap of the run that is rewound, so it
 Only one run is kept. A rewind replaces it if the run being left got at least as far, so a short second try does not push out a finished race. Choosing or naming runs was left out to keep the page simple.
 
 ## 43. The forecast is a rain front
-Planned for 4.4. A forecast made from the real future would leak it. Instead, a front appears with an estimate of when it arrives, and later draws decide whether it is late or misses. The state holds only what everyone can see now.
+Built in 4.4a. A forecast made from the real future would leak it. Instead, a front appears with an estimate of when it arrives, and later draws decide whether it is late or misses. The state holds only what everyone can see now.
+
+The forecast is never early: rain comes on the expected lap, later, or not at all. By the rules, 26% of fronts miss. Inside 50-lap races 23% do, because the finish cuts some fronts short. Rain that comes in a race is on time 25% of the time and 1.6 laps late on average.
+
+4.4b must show a likelihood that matches these rules, not the 70% in the draft. The chance that a front `n` laps away brings rain, leaving the finish aside, is `(0.71 / 0.75)^n`:
+
+| Laps away | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Chance | 95% | 90% | 85% | 80% | 76% | 72% | 68% | 65% |
 
 ## 44. 4.4 is split in two
 4.4a adds the weather rules with the chance of rain at 0, so the live site does not change. 4.4b adds the screen and turns rain on. Together they would be too large for one pull request.
@@ -227,3 +235,22 @@ Nothing is built for this yet. It adds to decision 16.
 - A rewound run, or a run with a manual safety car, must not rank as a normal run.
 - A manual safety car is in the decision log, so the server can see it. A rewind is not: the log of a rewound run looks like any other. Stage 6 has to decide how to tell them apart, without trusting the browser.
 - Seeds can be studied in advance. Replaying a log proves that the run is valid, not that it was played blind.
+
+## 46. Rain strategy is judged on races where the plans differ
+Six plans for the player's car were compared over 4,000 seeds with `rainChance` at 0.012. 1,782 races had a front, including 562 where it only missed. Races where the player retired are left out.
+
+| Measure | Races | Highest share of best or tied finishes |
+|---|---|---|
+| With ties | 1,782 | 65% |
+| Only races where the plans differ | 1,277 | 51% |
+
+The first measure was dropped. In 505 races, mostly missed fronts, all six plans finish in the same place, so each counts as best. That adds 28 points to every plan, and no change to the values would remove it. 51% was accepted, and the tyre values were kept. The plan with the best average finish was not the one that was most often best.
+
+These figures come from the prototype. The finished engine gives 64% and 50% on the same seeds.
+
+Check this again when 4.4b turns rain on, and in Stage 5 for each new track.
+
+## 47. Open: a rival can undo its stop for rain
+Settle this in 4.4b, before rain is turned on. The boldest rivals fit intermediates one lap before the rain is expected. If the front then stands still, the track is still dry, so they go straight back to slicks on the next lap. This happens in 21% of races with a front, to about 6 cars each time.
+
+Making them wait while rain is 3 laps away or less stops it. But a player who copies the rival rules is then best or tied in 58% of the races where the plans differ, instead of 50%. So it was left out of 4.4a.
