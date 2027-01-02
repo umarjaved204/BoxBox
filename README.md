@@ -2,7 +2,7 @@
 
 An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. You can rewind to any lap, try another call and compare the two runs.
 
-**Work in progress.** You can play a full race today. A chart of the predicted finishing order is next.
+**Work in progress.** You can play a full race today. Tyre values based on real data are next.
 
 ## What works now
 
@@ -15,7 +15,7 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 - Play, pause, step one lap at a time, or run at 1x, 2x or 4x speed
 - Safety cars with cheaper stops, which you can also call yourself, and retirements
 - Rewind to any lap, during the race or after it, and make a different call
-- Finishing predictions: 1,000 simulated races from the current lap, run in the background
+- Finishing predictions: 1,000 simulated races from the current lap, run in the background, with a chart that compares two calls
 - A side-by-side comparison of the run you rewound and the new one, on the chart and in a table
 - Repeatable races: add `?seed=42` to the address to run the same race again
 - Keyboard shortcuts: Space plays or pauses, S, M, H, I and W call a stop, and Esc cancels it
@@ -23,7 +23,7 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 
 ## Planned
 
-1. A finishing order chart, tyre curves based on real data and more tracks
+1. Tyre curves based on real data and more tracks
 2. Accounts, cloud saves and leaderboards
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the full list.
