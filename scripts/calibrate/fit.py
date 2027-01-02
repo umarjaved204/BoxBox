@@ -65,8 +65,8 @@ def in_order(values):
     return (0 < medium) & (medium < hard), (wear[0] > wear[1]) & (wear[1] > wear[2]) & (wear[2] > 0)
 
 
-def judge(races, fuel_effect):
-    """Fit, then apply the rule for one fuel effect."""
+def judge(races, fuel_effect, final=None):
+    """Fit, then apply the rule for one fuel effect. `final` is (replace, values): a fixed mix to test instead."""
     rng = np.random.default_rng(SEED)
     train, test = (
         [race_sums(race, fuel_effect) for race in races if (race["year"] == 2025) == is_test] for is_test in (False, True)
@@ -77,13 +77,14 @@ def judge(races, fuel_effect):
     draws = np.array([solve(sums) for sums in resample(train_sums, rng)])
     low, high = np.quantile(draws, [(1 - CONFIDENCE) / 2, (1 + CONFIDENCE) / 2], axis=0)
 
-    replace = (high - low) / 2 <= LIMITS
+    replace = (high - low) / 2 <= LIMITS if final is None else final[0].copy()
     # Order is checked on the set that would go in the game, fitted and hand-picked values together.
-    for group, ordered in zip((slice(0, 2), slice(2, 5)), in_order(np.where(replace, draws, TODAY))):
+    order = in_order(np.where(replace, draws, TODAY))
+    for group, ordered in zip((slice(0, 2), slice(2, 5)), order):
         if ordered.mean() < CONFIDENCE:
             replace[group] = False
 
-    chosen = np.where(replace, fitted, TODAY)
+    chosen = np.where(replace, fitted if final is None else final[1], TODAY)
     test_draws = resample(test_sums, rng)
     wins = {
         name: np.mean([squared_error(sums, chosen) < squared_error(sums, other) for sums in test_draws])
@@ -96,8 +97,20 @@ def judge(races, fuel_effect):
         name: float(np.sqrt(max(0, squared_error(test_sums.sum(axis=0), values)) / laps))
         for name, values in (("fitted", fitted), ("chosen", chosen), ("today", TODAY), ("no wear", no_wear))
     }
-    return {"fitted": fitted, "low": low, "high": high, "replace": replace, "wins": wins, "errors": errors,
+    return {"fitted": fitted, "low": low, "high": high, "replace": replace, "wins": wins,
+            "order": [ordered.mean() for ordered in order], "errors": errors,
             "train_laps": sum(count for _, count in train), "test_laps": laps}
+
+
+def decide(races):
+    """Apply the whole rule. Returns the results for each fuel effect, and which values to replace."""
+    results = [judge(races, effect) for effect in FUEL_EFFECTS]
+    replace = np.all([result["replace"] for result in results], axis=0)
+    if replace.any():
+        final = [judge(races, effect, (replace, results[0]["fitted"])) for effect in FUEL_EFFECTS]
+        if not all(np.array_equal(result["replace"], replace) for result in final):
+            replace = np.zeros(5, dtype=bool)
+    return results, replace
 
 
 def track_factors(races, values):
@@ -129,10 +142,9 @@ def past_cliff(races, values):
 
 
 def report(races):
-    results = [judge(races, effect) for effect in FUEL_EFFECTS]
+    results, final = decide(races)
     main = results[0]
     print(f"Laps up to today's cliffs: {main['train_laps']} to fit, {main['test_laps']} to test\n")
-    final = np.all([result["replace"] for result in results], axis=0)
     for effect, result in zip(FUEL_EFFECTS, results):
         print(f"Fuel at {effect} s per kg")
         for i, name in enumerate(NAMES):
@@ -140,8 +152,11 @@ def report(races):
             print(f"  {name:14} today {TODAY[i]:.3f}  fitted {result['fitted'][i]:.3f}"
                   f"  range {result['low'][i]:.3f} to {result['high'][i]:.3f}"
                   f"  (+/- {half:.3f}, limit {LIMITS[i]:.3f})  {'replace' if result['replace'][i] else 'keep'}")
+        print("  order kept in resamples: offsets {:.1%}, wear {:.1%}".format(*result["order"]))
         print("  2025 error, s per lap:", {name: round(error, 4) for name, error in result["errors"].items()})
-        print("  2025 resamples won against:", {name: f"{share:.1%}" for name, share in result["wins"].items()}, "\n")
+        if result["replace"].any():
+            print("  2025 resamples won against:", {name: f"{share:.1%}" for name, share in result["wins"].items()})
+        print()
     print("Replace:", [name for name, yes in zip(NAMES, final) if yes] or "nothing")
 
     factors = track_factors(races, main["fitted"])

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from fit import CLIFFS, FUEL_KG, TODAY, judge
+from fit import CLIFFS, FUEL_KG, TODAY, decide, judge
 
 
 def make_races(values, noise, count=45, seed=3):
@@ -38,6 +38,13 @@ assert np.all(noisy["replace"]), noisy
 assert not judge(make_races(TODAY, noise=0), 0.03)["replace"].any()
 assert not judge(make_races(other, noise=40), 0.03)["replace"].any()
 assert not judge(make_races(np.array([0.5, 0.8, 0.03, 0.06, 0.09]), noise=0.4), 0.03)["replace"][2:].any()
+
+# A final mix is used when it beats today's values. Otherwise nothing changes, even if the one new value is right.
+only_soft = np.array([False, False, True, False, False])
+soft_differs = np.where(only_soft, other, TODAY)
+assert judge(make_races(soft_differs, noise=0.4), 0.03, (only_soft, other))["replace"].tolist() == only_soft.tolist()
+assert not judge(make_races(other, noise=0.4), 0.03, (only_soft, other))["replace"].any()
+assert decide(make_races(other, noise=0.4))[1].all()
 
 again = judge(make_races(other, noise=0.4), 0.03)
 assert np.array_equal(noisy["low"], again["low"]) and np.array_equal(noisy["high"], again["high"])
