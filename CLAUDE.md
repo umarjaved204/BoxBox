@@ -6,7 +6,7 @@ The race runs in the browser and guests can play. Accounts, cloud saves and lead
 
 ## Stack
 TypeScript (strict), React, Vite, Tailwind, SVG charts, Web Worker, Vitest, fast-check, Playwright,
-GitHub Actions, Cloudflare Workers + D1, OAuth sign-in. Python + FastF1 offline only, for tyre calibration.
+GitHub Actions, Cloudflare Workers + D1, OAuth sign-in. Python + OpenF1 data offline only, for tyre calibration.
 
 ## Engine rules
 - `src/engine` is pure TypeScript: no DOM, `Math.random` or `Date`.

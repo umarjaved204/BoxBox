@@ -8,7 +8,7 @@ UI decision -> Worker -> Pure engine -> New race state -> UI
 
 Races run entirely in the browser. From Stage 6, a Cloudflare Worker adds accounts, saves and leaderboards, and runs the same engine to verify scores.
 
-Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre values with ones fitted from real data.
+Numbers marked * are starting values chosen by hand. Milestone 5.3a checked the dry tyre values against real races, and none of the fitted values was clear enough to replace them (decision 57).
 
 ## Race rules
 
@@ -369,7 +369,7 @@ src/worker/          messages, race worker, prediction worker
 src/ui/              components, charts, state
 src/data/            one JSON per track, tyres as JSON, drivers as TypeScript
 server/              auth, saves, leaderboard, D1 migrations (Stage 6)
-scripts/calibrate/   offline FastF1 tyre fitting
+scripts/calibrate/   offline tyre fitting from OpenF1 data
 tests/               unit, property, e2e
 .github/workflows/   lint, typecheck, test, build, deploy
 ```

@@ -2,7 +2,7 @@
 
 An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. You can rewind to any lap, try another call and compare the two runs.
 
-**Work in progress.** You can play a full race today. Tyre values based on real data are next.
+**Work in progress.** You can play a full race today. More tracks are next.
 
 ## What works now
 
@@ -23,7 +23,7 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 
 ## Planned
 
-1. Tyre curves based on real data and more tracks
+1. More tracks
 2. Accounts, cloud saves and leaderboards
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the full list.
@@ -64,3 +64,5 @@ Built with React, Vite, Tailwind CSS, Vitest and fast-check, and deployed to Clo
 All teams, drivers and tracks are fictional. BoxBox is not connected to any racing series, team or governing body.
 
 The fonts are Barlow Condensed, Inter and IBM Plex Mono, under the SIL Open Font License. Their licences are in [public/fonts](public/fonts).
+
+The tyre calibration in [scripts/calibrate](scripts/calibrate) uses race data from [OpenF1](https://openf1.org/), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That licence applies to the data, not to the code in this repository.
