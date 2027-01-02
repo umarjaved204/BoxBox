@@ -1,8 +1,8 @@
 # BoxBox
 
-An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. You can rewind to any lap and try another call. Later you will be able to compare strategies.
+An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. You can rewind to any lap, try another call and compare the two runs.
 
-**Work in progress.** You can play a full race today. Comparing strategies is next.
+**Work in progress.** You can play a full race today. Weather is next.
 
 ## What works now
 
@@ -14,13 +14,14 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 - Play, pause, step one lap at a time, or run at 1x, 2x or 4x speed
 - Safety cars with cheaper stops, which you can also call yourself, and retirements
 - Rewind to any lap, during the race or after it, and make a different call
+- A side-by-side comparison of the run you rewound and the new one, on the chart and in a table
 - Repeatable races: add `?seed=42` to the address to run the same race again
 - Keyboard shortcuts: Space plays or pauses, S, M and H call a stop, and Esc cancels it
 - A layout for phones and desktops
 
 ## Planned
 
-1. Strategy comparison and weather
+1. Weather
 2. Finishing predictions, more tracks and tyre curves based on real data
 3. Accounts, cloud saves and leaderboards
 
@@ -34,7 +35,7 @@ UI decision -> Web Worker -> engine -> new race state -> UI
 
 The engine is pure TypeScript and simulates one lap at a time. Every random number depends only on the seed, lap, car and purpose. The same settings, seed and pit calls therefore always give the same race, and changing one pit call does not change the luck in the rest of it.
 
-Rewind relies on this, and comparison will too. So will the leaderboard, where the server will replay a race to check its score.
+Rewind and comparison rely on this. So will the leaderboard, where the server will replay a race to check its score.
 
 - [Architecture](docs/ARCHITECTURE.md): race rules, lap time model and worker messages
 - [Decisions](docs/DECISIONS.md): why things are the way they are

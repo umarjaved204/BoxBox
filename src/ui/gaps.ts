@@ -28,6 +28,18 @@ export function gapScale(largest: number): { max: number; ticks: number[] } {
   return { max: count * step, ticks: Array.from({ length: count + 1 }, (_, index) => index * step) }
 }
 
+/** The height of a chart label, in percent of the chart on a phone. */
+export const LABEL = 8
+
+/** The top of a label as close to `line` as it can be without covering the labels at `taken`. All in percent. */
+export function freeSpot(line: number, taken: number[]): number {
+  const centred = line - LABEL / 2
+  const free = [centred, ...taken.flatMap((top) => [top - LABEL, top + LABEL])].filter((spot) =>
+    taken.every((top) => Math.abs(top - spot) >= LABEL),
+  )
+  return free.sort((a, b) => Math.abs(a - centred) - Math.abs(b - centred))[0] ?? centred
+}
+
 /** One lap in words, from both gaps to the leader. A car without a gap has retired. */
 export function lapSummary(lap: number, mine: number | undefined, theirs: number | undefined, rival: string): string {
   const place = (gap?: number) => {

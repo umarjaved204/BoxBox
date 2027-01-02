@@ -188,7 +188,7 @@ The log is a list of player decisions, at most one pit call and one safety car c
 
 - **Replay:** `replay(config, log, toLap)` starts from the grid and calls `step` once per lap. It checks the whole log first, including calls after `toLap`, and throws if any call is invalid. Valid calls after `toLap` are not used. A pit call after the player's car has retired is the exception: it throws only when its lap runs. `toLap` must be a whole number from 0 to the race length.
 - **Rewind to lap N:** drop log entries after lap N, then replay to N. N is a lap that has been run, or 0 for the grid.
-- **Compare:** two runs of the same config with different logs. The page keeps the run that was rewound (decision 42).
+- **Compare:** two runs of the same config with different logs. The page keeps the run that was rewound, unless it already keeps a longer one (decision 42).
 
 A rewind recalculates from the grid instead of loading snapshots.
 
@@ -286,9 +286,10 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Call keys:** S, M, H or 1, 2, 3 choose a tyre and Esc stays out. Keys with Ctrl, Alt or Cmd, held keys, typing in a field and an open dialog are ignored.
 - **Safety car:** a bar above the tower says when it is out and what a stop costs. Its button calls one on the next lap, and can be cancelled until that lap starts. It is not offered while one is out, and is disabled before the final lap.
 - **Rewind:** picking an earlier lap on the chart, by click, touch or the slider, shows a button that rewinds to the end of that lap and says how many later calls it removes. It works after the finish, but not after a crash. A rewind pauses Play and clears waiting calls, and does nothing while a lap is in flight.
+- **Compare:** after a rewind, the kept run is a dotted line on the gap chart, labelled Before. `Compare.tsx` shows both runs in a table on the picked lap, or on the last lap both reached. It says that retirements and random safety cars were the same, unless the manual safety car calls differ up to that last lap. Then it says the comparison is not like for like. A failed rewind keeps nothing new, and a new race clears the kept run.
 - **Retirements:** a retired car shows Out in the tower, and its line on the chart ends. If the player's car retires, the pit call goes away and the race can still be watched to the finish.
 - **Rejoin estimate:** adds the pit loss to the current gaps and assumes nobody else stops. Behind the safety car it uses the lower pit loss and closes up the gaps first. It never uses the seed.
-- **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Laps behind the safety car are shaded. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name.
+- **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Laps behind the safety car are shaded. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name. The Before label moves up or down to keep clear of the other two.
 - **New race:** a typed seed goes into the address, and an empty one removes `?seed=` from it.
 - **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 768 px, Tower and Chart are tabs. From 768 px the chart is under the tower, and from 1280 px it is beside it, with the pit call below the chart. Below 640 px the tower hides last lap and stops.
 

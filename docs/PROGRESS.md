@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** 4.2 done.
-**Next:** 4.3
+**Now:** 4.3 done.
+**Next:** 4.4a
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -41,7 +41,7 @@ Done when: you can finish a race in the browser, and an undercut can succeed or 
 ## Stage 4: safety cars, rewind and weather
 - [x] 4.1 Random and manual safety car, retirements, rival reaction to the safety car
 - [x] 4.2 Rewind to any lap
-- [ ] 4.3 Compare two strategies side by side
+- [x] 4.3 Compare two strategies side by side
 - [ ] 4.4a Weather rules: dry, damp and wet, two wet-weather tyres, an imperfect forecast, rival reaction. Off on the live site
 - [ ] 4.4b Weather on screen, and rain turned on
 
