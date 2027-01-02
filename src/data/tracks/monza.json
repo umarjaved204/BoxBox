@@ -1,0 +1,10 @@
+{
+  "id": "monza",
+  "name": "Monza",
+  "laps": 53,
+  "basePace": 82,
+  "wearFactor": 1.5,
+  "pitLoss": 26,
+  "safetyCarPitLoss": 14,
+  "rainChance": 0.008
+}

@@ -68,7 +68,7 @@ export function Landing() {
             Pick a track
           </h2>
           <p className="max-w-prose text-muted">Each track has its own tyre wear, stop cost and weather.</p>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {tracks.map(({ track, about }) => (
               <li key={track.id} className="flex flex-col items-start rounded-lg border border-line bg-panel p-4">
                 <h3 className="text-lg font-semibold">{track.name}</h3>
@@ -170,7 +170,7 @@ export function Landing() {
           or governing body.
         </p>
         <p className="mt-2">
-          Lap times, stop costs and tyre wear at Singapore, Bahrain and Spa are based on data from{' '}
+          Lap times, stop costs and tyre wear at the real circuits are based on data from{' '}
           <a href="https://openf1.org/" className="underline underline-offset-4">
             OpenF1
           </a>

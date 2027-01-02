@@ -371,3 +371,29 @@ The cost is less contrast: medium and hard is the best one-stop at all three. At
 
 ## 60. Team colours are set by hand
 Built in 5.4b. They replace evenly spaced colours, and are in the style of a modern grid: one plain colour per team, with no liveries or logos. Each one has at least 3:1 contrast with the panel, and the team name is always shown, so colour is never the only sign.
+
+## 61. Eight more real circuits, twelve tracks in all (adds to 59)
+Built in 5.4c: Silverstone, Monza, Miami, Suzuka, Melbourne, Austin, Jeddah and Abu Dhabi. They are measured and named as in decision 59. Lap counts are the usual race distances from Jolpica.
+
+All 24 circuits raced in 2023 to 2025 were measured. The other 13 that are not in the game were left out for these reasons:
+
+- **Cars are lapped too often:** Monaco, Barcelona, Montreal, Spielberg, Hungaroring, Zandvoort, Mexico City and Interlagos. A car was lapped in 27% to 47% of 100 dry races, and lapped cars do not cause traffic (decision 20). They could be added if that changes.
+- **Too much like one already there:** Baku, Las Vegas, Shanghai and Imola.
+- **Wear too uncertain:** Qatar, from 0.21 to 1.47 times the game's.
+
+Balance, measured as in decision 58:
+
+| | Cars that stop twice or more in the dry | Dry races with a lapped car | With rain included | Races with rain | Best rain plan, where plans differ |
+|---|---|---|---|---|---|
+| Silverstone | 18% | 0% | 10% | 45% | 55% |
+| Monza | 59% | 0% | 6% | 24% | 51% |
+| Miami | 32% | 0% | 9% | 31% | 54% |
+| Suzuka | 100% | 0% | 9% | 41% | 47% |
+| Melbourne | 36% | 0% | 15% | 37% | 55% |
+| Austin | 40% | 0% | 3% | 17% | 55% |
+| Jeddah | 12% | 0% | 1% | 7% | 54% |
+| Abu Dhabi | 98% | 0% | 2% | 8% | 52% |
+
+Silverstone had one dry race, and Melbourne and Miami had two. Wear moved a lot between seasons at Monza (0.41 to 2.13), Suzuka (0.89 to 2.69) and Melbourne (0.35 to 1.32), so those are rough.
+
+New race uses a dropdown, because a card for each track does not fit on a phone.

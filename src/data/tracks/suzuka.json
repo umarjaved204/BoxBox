@@ -1,0 +1,10 @@
+{
+  "id": "suzuka",
+  "name": "Suzuka",
+  "laps": 53,
+  "basePace": 94,
+  "wearFactor": 2.1,
+  "pitLoss": 23.5,
+  "safetyCarPitLoss": 13,
+  "rainChance": 0.015
+}

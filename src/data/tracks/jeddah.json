@@ -1,0 +1,10 @@
+{
+  "id": "jeddah",
+  "name": "Jeddah",
+  "laps": 50,
+  "basePace": 92,
+  "wearFactor": 0.6,
+  "pitLoss": 21,
+  "safetyCarPitLoss": 11,
+  "rainChance": 0.002
+}

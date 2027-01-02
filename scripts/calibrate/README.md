@@ -106,7 +106,35 @@ From `circuits.py`. Lap time is the quickest driver's typical clean lap, without
 | **Bahrain in the game** | 57 | 96 s | 25 s | | 2 |
 | Spa 2024 | 44 | 105.6 s | 19.1 s | 22 | 1.80 |
 | **Spa in the game** | 44 | 106 s | 19 s | | 1.8 |
+| Silverstone 2023 | 53 | 90.5 s | 19.7 s | 10 | 0.67 |
+| **Silverstone in the game** | 52 | 91 s | 19.5 s | | 0.7 |
+| Monza 2023 | 52 | 84.4 s | 25.8 s | 19 | 2.13 |
+| Monza 2024 | 53 | 81.7 s | 26.4 s | 26 | 1.50 |
+| Monza 2025 | 53 | 80.8 s | 25.8 s | 17 | 0.41 |
+| **Monza in the game** | 53 | 82 s | 26 s | | 1.5 |
+| Miami 2023 | 58 | 90.1 s | 20.9 s | 19 | 0.79 |
+| Miami 2024 | 58 | 90.4 s | 20.8 s | 8 | 0.75 |
+| **Miami in the game** | 57 | 90 s | 21 s | | 0.8 |
+| Suzuka 2023 | 54 | 95.9 s | 23.3 s | 27 | 2.69 |
+| Suzuka 2024 | 53 | 94.5 s | 23.0 s | 31 | 2.08 |
+| Suzuka 2025 | 53 | 90.9 s | 24.1 s | 18 | 0.89 |
+| **Suzuka in the game** | 53 | 94 s | 23.5 s | | 2.1 |
+| Melbourne 2023 | 59 | 80.2 s | 21.1 s | 2 | 0.35 |
+| Melbourne 2024 | 58 | 79.7 s | 21.2 s | 27 | 1.32 |
+| **Melbourne in the game** | 58 | 80 s | 21 s | | 0.8 |
+| Austin 2023 | 56 | 99.7 s | 21.4 s | 35 | 1.44 |
+| Austin 2024 | 56 | 97.4 s | 22.5 s | 20 | 0.97 |
+| Austin 2025 | 56 | 97.6 s | 21.3 s | 18 | 0.79 |
+| **Austin in the game** | 56 | 98 s | 21.5 s | | 1 |
+| Jeddah 2023 | 51 | 91.6 s | 20.9 s | 7 | 0.58 |
+| Jeddah 2024 | 50 | 91.2 s | 22.5 s | 5 | 0.22 |
+| Jeddah 2025 | 50 | 91.6 s | 21.2 s | 16 | 0.98 |
+| **Jeddah in the game** | 50 | 92 s | 21 s | | 0.6 |
+| Abu Dhabi 2023 | 59 | 87.6 s | 22.6 s | 32 | 1.54 |
+| Abu Dhabi 2024 | 58 | 86.8 s | 23.1 s | 20 | 1.25 |
+| Abu Dhabi 2025 | 58 | 86.7 s | 23.2 s | 22 | 1.50 |
+| **Abu Dhabi in the game** | 58 | 87 s | 23 s | | 1.5 |
 
-Spa 2023 and 2025 were wet. Measured from [OpenF1](https://openf1.org/) data, which is under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That licence applies to the data, not to the code. The values in the game are rounded.
+Seasons that are not listed were wet. OpenF1 counts a lap after the finish in some races, so the game uses the usual race distance. Measured from [OpenF1](https://openf1.org/) data, which is under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That licence applies to the data, not to the code. The values in the game are rounded.
 
 Lap time includes some tyre wear, so it is a little slow for a new tyre. Wear has the same limits as the fit above, and a single race is noisy.
