@@ -1,7 +1,7 @@
 # Progress
 
-**Now:** Stage 4 done.
-**Next:** 5.1
+**Now:** 5.1 done.
+**Next:** 5.2
 
 ## Stage 0: design
 - [x] 0.1 Race rules and lap time model
@@ -48,10 +48,11 @@ Done when: you can finish a race in the browser, and an undercut can succeed or 
 Done when: changing one pit call leaves unrelated random events, including the weather, unchanged.
 
 ## Stage 5: predictions and calibration
-- [ ] 5.1 Monte Carlo in a worker, with progress and cancel
+- [x] 5.1 Monte Carlo in a worker, with progress and cancel
 - [ ] 5.2 Finishing order chart
-- [ ] 5.3 Add 3 or 4 contrasting tracks
-- [ ] 5.4 Tyre curves from FastF1 data, limits documented
+- [ ] 5.3a Fit tyre wear from FastF1 data, limits documented. No change to the game
+- [ ] 5.3b Use the fitted tyre values that are clear enough, and check the balance again
+- [ ] 5.4 Add 3 contrasting tracks
 - [ ] 5.5 Benchmark runs per second
 
 Done when: the screen stays responsive and the measured speed is in the README.
