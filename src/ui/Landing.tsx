@@ -67,7 +67,7 @@ export function Landing() {
           <h2 id="tracks-title" className="font-display text-4xl uppercase">
             Pick a track
           </h2>
-          <p className="max-w-prose text-muted">The plan that wins at one track loses at another.</p>
+          <p className="max-w-prose text-muted">Each track has its own tyre wear, stop cost and weather.</p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {tracks.map(({ track, about }) => (
               <li key={track.id} className="flex flex-col items-start rounded-lg border border-line bg-panel p-4">
@@ -151,7 +151,7 @@ export function Landing() {
               The seed sets the luck in a race. The same seed and the same calls always give the same result, so you can
               replay a race and change one decision. Add <code className="font-mono text-ink">?seed=42</code> to the
               address to share one. The address also holds the track, such as{' '}
-              <code className="font-mono text-ink">?track=greywater&seed=42</code>.
+              <code className="font-mono text-ink">?track=spa&seed=42</code>.
             </Topic>
             <Topic title="Keys">
               Space plays or pauses. S, M, H, I and W call a stop for soft, medium, hard, intermediate or wet, and so
@@ -165,8 +165,21 @@ export function Landing() {
       </main>
 
       <footer className="border-t border-line px-4 py-6 text-center text-sm text-muted">
-        All teams, drivers and tracks are fictional. BoxBox is unofficial and not connected to any racing series, team or
-        governing body.
+        <p>
+          All teams and drivers are fictional. BoxBox is unofficial and not connected to any racing series, team, circuit
+          or governing body.
+        </p>
+        <p className="mt-2">
+          Lap times, stop costs and tyre wear at Singapore, Bahrain and Spa are based on data from{' '}
+          <a href="https://openf1.org/" className="underline underline-offset-4">
+            OpenF1
+          </a>
+          , licensed under{' '}
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" className="underline underline-offset-4">
+            CC BY-NC-SA 4.0
+          </a>
+          .
+        </p>
       </footer>
     </>
   )

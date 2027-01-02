@@ -13,7 +13,7 @@ test.each([
   ['?seed=42', '', true],
   ['?seed=abc', '', true], // The race page explains what is wrong with the seed.
   ['?seed=1', '#race', true],
-  ['?track=greywater', '', true],
+  ['?track=spa', '', true],
   ['?track=nowhere', '', true], // The race page explains that too.
 ])('the address "%s%s" opens the race: %s', (search, hash, race) => {
   expect(isRace({ search, hash })).toBe(race)
@@ -32,6 +32,11 @@ test('the landing page says it is unofficial and links to the race and the rules
 
 test('the landing page links to a race at every track', () => {
   for (const { track } of tracks) expect(html).toContain(`href="/?track=${track.id}#race"`)
+})
+
+test('the landing page credits OpenF1 and links its licence', () => {
+  expect(html).toContain('href="https://openf1.org/"')
+  expect(html).toContain('href="https://creativecommons.org/licenses/by-nc-sa/4.0/"')
 })
 
 test('How it works says how far to trust the forecast', () => {

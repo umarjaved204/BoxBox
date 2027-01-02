@@ -1,6 +1,6 @@
 # Progress
 
-**Now:** 5.4 done.
+**Now:** 5.4b done.
 **Next:** 5.5
 
 ## Stage 0: design
@@ -53,6 +53,7 @@ Done when: changing one pit call leaves unrelated random events, including the w
 - [x] 5.3a Fit tyre wear from OpenF1 data, limits documented. No change to the game
 - [x] 5.3b Not needed: no fitted value was clear enough (decision 57)
 - [x] 5.4 Add 3 contrasting tracks
+- [x] 5.4b Replace them with Singapore, Bahrain and Spa, and set the team colours
 - [ ] 5.5 Benchmark runs per second
 
 Done when: the screen stays responsive and the measured speed is in the README.
