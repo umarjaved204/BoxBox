@@ -309,3 +309,10 @@ Nothing is built for this yet. It adds to decisions 16 and 45. A prediction give
 Built in 5.2. The page says so only if both the chance of the top 10 and the average finish differ by less than chance could explain, at 95%. One figure is not enough. Near the front, every call gives the top 10. In the middle, two calls can have almost the same average but a different chance of the top 10.
 
 The check treats the two sets of runs as unrelated. They share their luck, so the real error is usually smaller, and a small real difference can still be called too close. That is the safer mistake.
+
+## 56. Tyre data comes from OpenF1, not FastF1 (updates 53)
+FastF1 was the plan from the start. Version 3.10 signs in to an F1 account before it downloads anything, including past races. Without one, F1's timing server answers 401, and the docs ask for an F1TV Access subscription. The budget is $0.
+
+[OpenF1](https://openf1.org/) is free, needs no account and covers the same seasons, 2023 to 2025. Its data is under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so it can only be used for non-commercial work and must be credited. The licence applies to the data, not to this code. Downloads stay out of Git.
+
+OpenF1 lists stints one or two laps early in some races. Its pit-out laps were right in every race compared with another source, so the script uses those to decide when a stint starts. `scripts/calibrate/README.md` has the checks.

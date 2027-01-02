@@ -64,3 +64,5 @@ Built with React, Vite, Tailwind CSS, Vitest and fast-check, and deployed to Clo
 All teams, drivers and tracks are fictional. BoxBox is not connected to any racing series, team or governing body.
 
 The fonts are Barlow Condensed, Inter and IBM Plex Mono, under the SIL Open Font License. Their licences are in [public/fonts](public/fonts).
+
+The tyre calibration in [scripts/calibrate](scripts/calibrate) uses race data from [OpenF1](https://openf1.org/), licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That licence applies to the data, not to the code in this repository.

@@ -369,7 +369,7 @@ src/worker/          messages, race worker, prediction worker
 src/ui/              components, charts, state
 src/data/            one JSON per track, tyres as JSON, drivers as TypeScript
 server/              auth, saves, leaderboard, D1 migrations (Stage 6)
-scripts/calibrate/   offline FastF1 tyre fitting
+scripts/calibrate/   offline tyre fitting from OpenF1 data
 tests/               unit, property, e2e
 .github/workflows/   lint, typecheck, test, build, deploy
 ```
