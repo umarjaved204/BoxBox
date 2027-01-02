@@ -32,6 +32,8 @@ export interface Prediction {
   /** Set once it is done. */
   positionCounts?: PositionCounts
   error?: string
+  /** The last result for another call from the same lap. */
+  before?: Prediction
 }
 
 export interface RunnerView {
@@ -80,11 +82,18 @@ export function createRunner(
   }
 
   /** Ends a prediction or clears its result. */
-  function cancelPrediction() {
+  function clearPrediction() {
     predictionWorker?.terminate()
     predictionWorker = undefined
     // Predictions use `show`, because `update` would keep putting off the next lap.
     if (view.prediction) show({ prediction: undefined })
+  }
+
+  /** Ends the running prediction and goes back to the result it was going to be compared with. */
+  function cancelPrediction() {
+    const before = view.prediction?.before
+    clearPrediction()
+    if (before) show({ prediction: before })
   }
 
   /** Predicts the finish from the last lap, with the calls waiting for the next one. */
@@ -94,33 +103,39 @@ export function createRunner(
     // With a request in flight, the calls shown may no longer be for the lap after `last`.
     if (!last || race.waiting || !canRun(race, config.track.laps)) return
     if (last.cars.some(({ id, retiredOnLap }) => id === config.playerCar && retiredOnLap)) return
-    cancelPrediction()
     const { lap } = last
     const decisions = nextDecisions()
+    const sameCall = (other: Prediction) => JSON.stringify(other.decisions) === JSON.stringify(decisions)
+    const found = [view.prediction, view.prediction?.before].find(
+      (other) => other?.positionCounts && other.lap === lap && !sameCall(other),
+    )
+    // Only one is kept, so results do not pile up behind each other.
+    const before = found && { ...found, before: undefined }
+    clearPrediction()
     const current = createPredictionWorker()
     predictionWorker = current
 
     const finish = (change: Partial<Prediction>) => {
       current.terminate()
       predictionWorker = undefined
-      show({ prediction: { lap, decisions, done: PREDICTION_RUNS, ...change } })
+      show({ prediction: { lap, decisions, before, done: PREDICTION_RUNS, ...change } })
     }
     current.onmessage = ({ data }: MessageEvent<FromPredictionWorker>) => {
       if (predictionWorker !== current) return
-      if (data.type === 'progress') show({ prediction: { lap, decisions, done: data.done } })
+      if (data.type === 'progress') show({ prediction: { lap, decisions, before, done: data.done } })
       else if (data.type === 'result') finish({ positionCounts: data.positionCounts })
       else finish({ error: data.message })
     }
     current.onerror = () => {
       if (predictionWorker === current) finish({ error: 'The prediction stopped working. Try again.' })
     }
-    show({ prediction: { lap, decisions, done: 0 } })
+    show({ prediction: { lap, decisions, before, done: 0 } })
     const message: ToPredictionWorker = { state: { ...last, config }, decisions, runs: PREDICTION_RUNS }
     current.postMessage(message)
   }
 
   function stop() {
-    cancelPrediction()
+    clearPrediction()
     clearTimeout(timer)
     worker?.terminate()
     worker = undefined
@@ -167,7 +182,7 @@ export function createRunner(
   function rewind(toLap: number) {
     const { race, message } = rewindRace(view.race, toLap)
     if (!message) return
-    cancelPrediction()
+    clearPrediction()
     update({ race, playing: false, call: undefined, safetyCarCall: false })
     worker?.postMessage(message)
   }
