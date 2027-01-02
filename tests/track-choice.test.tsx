@@ -14,7 +14,7 @@ test.each(['', '?seed=42', '?other=1'])('the address "%s" means Alder Park, with
   expect(chooseTrack(search)).toEqual({ track: defaultTrack })
 })
 
-test.each(['?track=', '?track=monaco', '?track=Spa', '?track=port-sella', '?seed=42&track=__proto__'])(
+test.each(['?track=', '?track=nowhere', '?track=Spa', '?track=port-sella', '?seed=42&track=__proto__'])(
   'an unknown track in "%s" means Alder Park, with a message',
   (search) => {
     const { track, problem } = chooseTrack(search)
@@ -37,23 +37,20 @@ test('a bad track and a bad seed each show a message', () => {
   expect(html).toContain('seed in the address is not valid')
 })
 
-test('New race lists every track with its facts, and starts on the current one', () => {
+test('New race lists every track, and starts on the current one with its facts', () => {
   const current = tracks[2]!.track
   const html = renderToStaticMarkup(<NewRaceDialog current={current} onOpen={() => {}} onStart={() => {}} />)
-  const options = html.split('<label').filter((part) => part.includes('type="radio"'))
-  expect(options).toHaveLength(tracks.length)
-  tracks.forEach(({ track }, index) => {
-    expect(options[index]).toContain(track.name)
-    expect(options[index]).toContain(trackFacts(track))
-    expect(options[index]?.includes('checked=""')).toBe(track === current)
-  })
+  const options = [...html.matchAll(/<option value="([^"]*)"( selected="")?>([^<]*)</g)]
+  expect(options.map(([, id, , name]) => [id, name])).toEqual(tracks.map(({ track }) => [track.id, track.name]))
+  expect(options.filter(([, , selected]) => selected).map(([, id]) => id)).toEqual([current.id])
+  expect(html).toContain(trackFacts(current))
 })
 
-test('the facts of each track', () => {
-  expect(tracks.map(({ track }) => trackFacts(track))).toEqual([
-    '50 laps, 22 s per stop, medium tyre wear, some rain',
-    '62 laps, 23.5 s per stop, medium tyre wear, some rain',
-    '57 laps, 25 s per stop, high tyre wear, little rain',
-    '44 laps, 19 s per stop, high tyre wear, a lot of rain',
-  ])
+test.each([
+  ['alder-park', '50 laps, 22 s per stop, medium tyre wear, some rain'],
+  ['jeddah', '50 laps, 21 s per stop, low tyre wear, little rain'],
+  ['singapore', '62 laps, 23.5 s per stop, medium tyre wear, some rain'],
+  ['spa', '44 laps, 19 s per stop, high tyre wear, a lot of rain'],
+])('the facts of %s', (id, facts) => {
+  expect(trackFacts(tracks.find(({ track }) => track.id === id)!.track)).toBe(facts)
 })

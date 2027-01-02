@@ -1,0 +1,10 @@
+{
+  "id": "austin",
+  "name": "Austin",
+  "laps": 56,
+  "basePace": 98,
+  "wearFactor": 1,
+  "pitLoss": 21.5,
+  "safetyCarPitLoss": 12,
+  "rainChance": 0.005
+}

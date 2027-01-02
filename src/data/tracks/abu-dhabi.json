@@ -1,0 +1,10 @@
+{
+  "id": "abu-dhabi",
+  "name": "Abu Dhabi",
+  "laps": 58,
+  "basePace": 87,
+  "wearFactor": 1.5,
+  "pitLoss": 23,
+  "safetyCarPitLoss": 12,
+  "rainChance": 0.002
+}

@@ -1,0 +1,10 @@
+{
+  "id": "miami",
+  "name": "Miami",
+  "laps": 57,
+  "basePace": 90,
+  "wearFactor": 0.8,
+  "pitLoss": 21,
+  "safetyCarPitLoss": 11,
+  "rainChance": 0.01
+}

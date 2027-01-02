@@ -1,0 +1,10 @@
+{
+  "id": "silverstone",
+  "name": "Silverstone",
+  "laps": 52,
+  "basePace": 91,
+  "wearFactor": 0.7,
+  "pitLoss": 19.5,
+  "safetyCarPitLoss": 11,
+  "rainChance": 0.018
+}

@@ -58,6 +58,14 @@ test.each([
   ['singapore', 'medium hard', 'soft soft medium', 1.3],
   ['bahrain', 'medium hard', 'soft hard hard', 0.9],
   ['spa', 'medium hard', 'soft soft hard', 3.0],
+  ['silverstone', 'soft medium', 'soft soft medium', 2.1],
+  ['monza', 'medium hard', 'soft soft hard', 6.8],
+  ['miami', 'soft hard', 'soft soft medium', 0.3],
+  ['suzuka', 'medium hard', 'soft hard hard', 1.5],
+  ['melbourne', 'soft hard', 'soft soft medium', -0.2],
+  ['austin', 'soft hard', 'soft soft medium', 0.9],
+  ['jeddah', 'soft medium', 'soft soft medium', 6.8],
+  ['abu-dhabi', 'medium hard', 'soft soft hard', 1.9],
 ])('at %s the best one-stop is %s, and the best two-stop (%s) is %f s slower', (id, oneMix, twoMix, slower) => {
   const { track } = tracks.find(({ track }) => track.id === id)!
   const { one, two } = bestPlans(track)

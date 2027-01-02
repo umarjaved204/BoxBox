@@ -1,0 +1,10 @@
+{
+  "id": "melbourne",
+  "name": "Melbourne",
+  "laps": 58,
+  "basePace": 80,
+  "wearFactor": 0.8,
+  "pitLoss": 21,
+  "safetyCarPitLoss": 11,
+  "rainChance": 0.012
+}
