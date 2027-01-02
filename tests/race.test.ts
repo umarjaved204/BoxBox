@@ -114,10 +114,10 @@ const anyTrack = fc.record({
   pitLoss: fc.double({ min: 5, max: 30, noNaN: true }),
 })
 
-test('every rival uses two compounds, and a stop after that pays back', async () => {
+test('in the dry, every rival uses two compounds, and a stop after that pays back', async () => {
   await fc.assert(
     fc.property(seed, anyTrack, (seed, values) => {
-      const history = runRace(structuredClone({ ...config, seed, track: { ...track, ...values } }), [])
+      const history = runRace(structuredClone({ ...config, seed, track: { ...track, ...values, rainChance: 0 } }), [])
       const { laps, wearFactor, pitLoss } = values
       const time = (compound: Compound, age: number, laps: number) =>
         stintTime(tyres[compound], age, laps, wearFactor)

@@ -9,12 +9,12 @@ import { random, WHOLE_LAP, type Purpose } from '../src/engine/rng'
 import { createRace, step } from '../src/engine/step'
 import { isRainTyre, needsSecondCompound } from '../src/engine/tyres'
 import type { Decision, RaceConfig, RaceState, Weather } from '../src/engine/types'
-import { nextWeather } from '../src/engine/weather'
+import { nextWeather, rainLikelihood } from '../src/engine/weather'
 import { handleMessage } from '../src/worker/race'
 import { deepFreeze } from './freeze'
 import { possibleCalls } from './possible-calls'
 
-/** Alder Park with enough rain to test. The live track has none yet. */
+/** Alder Park with more rain, so that few races are dry. */
 const track = { ...alderPark, rainChance: 0.1 }
 const config = (seed: number): RaceConfig => ({ seed, playerCar: 11, track, tyres, drivers })
 
@@ -81,6 +81,43 @@ test('a forecast is never early, and about 26% of fronts miss', () => {
   expect(average).toBeLessThan(2)
 })
 
+test('the likelihood shown matches how often rain comes before the finish', () => {
+  const groups = new Map<number, { shown: number; rained: number; count: number }>()
+  for (let seed = 0; seed < 40_000; seed++) {
+    const draw = (lap: number) => (purpose: Purpose) => random(seed, lap, WHOLE_LAP, purpose)
+    let open: number[] = []
+    let weather = dry
+    const settle = (rained: number) => {
+      for (const shown of open) {
+        const group = groups.get(Math.floor(shown * 10)) ?? { shown: 0, rained: 0, count: 0 }
+        groups.set(Math.floor(shown * 10), {
+          shown: group.shown + shown,
+          rained: group.rained + rained,
+          count: group.count + 1,
+        })
+      }
+      open = []
+    }
+    for (let lap = 1; lap < alderPark.laps; lap++) {
+      weather = nextWeather(weather, alderPark.rainChance, draw(lap))
+      if (weather.front !== null) open.push(rainLikelihood(weather.front, alderPark.laps - lap - 1))
+      else settle(weather.raining ? 1 : 0)
+    }
+    settle(0)
+  }
+  expect(groups.size).toBeGreaterThan(5)
+  for (const { shown, rained, count } of groups.values()) {
+    if (count > 500) expect(Math.abs(shown - rained) / count).toBeLessThan(0.05)
+  }
+})
+
+test('the likelihood is the one in decision 43, and 0 when the front cannot arrive in time', () => {
+  const shown = [1, 2, 3, 4, 5, 6, 7, 8].map((laps) => Math.round(rainLikelihood(laps, 50) * 100))
+  expect(shown).toEqual([95, 90, 85, 80, 76, 72, 68, 65])
+  expect(rainLikelihood(3, 3)).toBeCloseTo(0.71 * 0.71 * 0.71, 10) // Only if it is on time.
+  expect(rainLikelihood(3, 2)).toBe(0)
+})
+
 test('without a chance of rain, the weather never changes', () => {
   for (const { weather } of runRace({ ...config(1), track: { ...track, rainChance: 0 } })) expect(weather).toEqual(dry)
 })
@@ -120,6 +157,26 @@ test('a race in the rain can be replayed and rewound', () => {
   }
   const { reply } = handleMessage(live, { raceId: 1, requestId: 99, type: 'rewind', toLap: 25 })
   expect(reply).toMatchObject({ type: 'lap', lap: 25, weather: history[25]?.weather, cars: history[25]?.cars })
+})
+
+test('a rewind to before the rain starts brings the same rain, whatever the calls', () => {
+  const seed = races.findIndex((history) => history.findIndex(({ weather }) => weather.raining) > 10)
+  const start = races[seed]?.findIndex(({ weather }) => weather.raining) ?? NaN
+  let live = handleMessage(undefined, { raceId: 1, requestId: 1, type: 'start', config: config(seed) }).race
+  const runOn = (from: number, decisions: Decision[]) =>
+    Array.from({ length: 50 - from }, (_, index) => {
+      const lap = from + index + 1
+      const calls = decisions.filter((call) => call.lap === lap)
+      const { race, reply } = handleMessage(live, { raceId: 1, requestId: 1, type: 'advance', decisions: calls })
+      live = race
+      if (reply.type !== 'lap') throw new Error(reply.message)
+      return reply.weather
+    })
+  const first = runOn(0, [])
+  live = handleMessage(live, { raceId: 1, requestId: 1, type: 'rewind', toLap: start - 3 }).race
+  const again = runOn(start - 3, [{ lap: start, type: 'pit', compound: 'wet' }, { lap: start + 1, type: 'safetyCar' }])
+  expect(again.some(({ raining }) => raining)).toBe(true)
+  expect(again).toEqual(first.slice(start - 3))
 })
 
 test('rivals choose the same when two races look the same but have different futures', () => {

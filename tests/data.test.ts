@@ -30,6 +30,6 @@ test('each kind of tyre is the fastest one on its own track', () => {
   expect([fastest('dry'), fastest('damp'), fastest('wet')]).toEqual(['soft', 'intermediate', 'wet'])
 })
 
-test('rain is off on the live track until 4.4b', () => {
-  expect(track.rainChance).toBe(0)
+test('the live track has the chance of rain that the strategy was checked with (decision 46)', () => {
+  expect(track.rainChance).toBe(0.012)
 })
