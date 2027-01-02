@@ -8,13 +8,15 @@ import { primaryLink, secondaryLink } from './links'
 import { TyreBadge } from './TyreBadge'
 
 /** In this race, boxing on lap 16 undercuts Haddix and lap 17 is too late (tests/undercut.test.ts). */
-const example = { config: raceConfig(9), rival: 10, lap: 16 }
+const example = { config: raceConfig(297), rival: 10, lap: 16 }
 const { track, tyres, drivers } = example.config
 
 const compounds: { compound: Compound; name: string; use: string }[] = [
   { compound: 'soft', name: 'Soft', use: 'Fastest when new, but wears out first.' },
-  { compound: 'medium', name: 'Medium', use: 'Between the other two.' },
-  { compound: 'hard', name: 'Hard', use: 'Slowest when new, but lasts longest.' },
+  { compound: 'medium', name: 'Medium', use: 'Between soft and hard.' },
+  { compound: 'hard', name: 'Hard', use: 'Slowest of the three when new, but lasts longest.' },
+  { compound: 'intermediate', name: 'Intermediate', use: 'Best on a damp track.' },
+  { compound: 'wet', name: 'Wet', use: 'Best on a wet track.' },
 ]
 
 function exampleRace() {
@@ -71,6 +73,7 @@ export function Landing() {
             </Topic>
             <Topic title="Two compounds">
               Use at least two different compounds, or {COMPOUND_PENALTY} s is added to your time at the finish.
+              Fitting an intermediate or wet tyre lifts this rule.
             </Topic>
             <Topic title="The undercut">
               If you are stuck behind a car, stop first. Your new tyres are faster than its old ones, so you can be
@@ -80,6 +83,11 @@ export function Landing() {
               A retirement or an incident can bring out the safety car from the next lap. Nobody can pass, and a stop
               costs {track.safetyCarPitLoss} s instead of {track.pitLoss} s. Gaps hold on its first lap, then close up,
               so stop early. You can also call one yourself and see what it does to the race.
+            </Topic>
+            <Topic title="Rain">
+              The forecast says when rain is expected and how likely it is. Rain can be late or miss, but it is never
+              early. It makes the track damp, then maybe wet, and the track dries step by step once the rain stops. On
+              the wrong tyres you lose many seconds a lap.
             </Topic>
             <Topic title="Retirements">
               Any car can break down, including yours. Pit calls never change who retires, or when.
@@ -101,8 +109,8 @@ export function Landing() {
           <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
             <Topic title="Rewind">
               Pick an earlier lap on the gap chart and go back to it, even after the finish. Your later calls are
-              removed, and the luck stays the same: the same cars retire on the same laps. Rivals can answer your new
-              calls differently.
+              removed, and the luck stays the same: the same cars retire on the same laps, and the same rain falls.
+              Rivals can answer your new calls differently.
             </Topic>
             <Topic title="Compare">
               After a rewind, your earlier run stays on the gap chart as a dotted line. A table shows both runs on the
@@ -114,8 +122,8 @@ export function Landing() {
               address to share one.
             </Topic>
             <Topic title="Keys">
-              Space plays or pauses. S, M and H call a stop for soft, medium or hard, and so do 1, 2 and 3. Esc stays
-              out.
+              Space plays or pauses. S, M, H, I and W call a stop for soft, medium, hard, intermediate or wet, and so
+              do 1 to 5. Esc stays out.
             </Topic>
           </div>
           <a href="#race" className={primaryLink}>
