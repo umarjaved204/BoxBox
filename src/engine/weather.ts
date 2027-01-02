@@ -44,3 +44,19 @@ export function nextWeather(
   if (front === 1) return { track: 'damp', raining: true, front: null }
   return { track, raining, front: front - 1 }
 }
+
+/**
+ * The chance that a front brings rain before the finish, from 0 up to 1.
+ * `lapsLeft` counts the laps after the next one, because the next lap is already sure to be dry.
+ */
+export function rainLikelihood(front: number, lapsLeft: number): number {
+  // Rain that is `late` laps late took `front` laps that came closer and `late` that stood still.
+  let chance = 1
+  for (let lap = 0; lap < front; lap++) chance *= 1 - MISS_CHANCE - LATE_CHANCE
+  let total = 0
+  for (let late = 0; front + late <= lapsLeft; late++) {
+    total += chance
+    chance *= (LATE_CHANCE * (front + late)) / (late + 1)
+  }
+  return total
+}

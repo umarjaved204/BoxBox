@@ -8,7 +8,7 @@ import type { CarId, Decision, RaceConfig, RaceState } from '../src/engine/types
 import { GapChart } from '../src/ui/GapChart'
 import { gapScale, gapsToLeader, lapSummary } from '../src/ui/gaps'
 
-const config: RaceConfig = { seed: 9, playerCar: 11, track, tyres, drivers }
+const config: RaceConfig = { seed: 297, playerCar: 11, track, tyres, drivers }
 const pit = (lap: number): Decision => ({ lap, type: 'pit', compound: 'hard' })
 
 function race(laps: number, log: Decision[] = [], raceConfig = config): RaceState[] {
@@ -141,7 +141,20 @@ test('the line of a retired rival ends on its last lap, and it never looks like 
 test('laps behind the safety car are shaded', () => {
   // In this race it is out on laps 14 to 19.
   const shaded = (laps: number) =>
-    [...show(race(laps, [], { ...config, seed: 1 })).matchAll(/<rect x="(\d+)"/g)].map((match) => Number(match[1]) + 1)
+    [...show(race(laps, [], { ...config, seed: 1 })).matchAll(/<rect x="(\d+)"[^>]*fill-medium/g)].map((match) => Number(match[1]) + 1)
   expect(shaded(13)).toEqual([])
   expect(shaded(25)).toEqual([14, 15, 16, 17, 18, 19])
+})
+
+test('damp and wet laps are marked on the chart and named in the table', () => {
+  // In this race the track is damp from lap 12, wet from lap 14, damp from lap 23 and dry from lap 31.
+  const html = show(race(35, [], { ...config, seed: 9, track: { ...track, rainChance: 0.012 } }))
+  const marked = [...html.matchAll(/<rect x="(\d+)"[^>]*class="(fill-wet[^"]*)"/g)]
+  const laps = (fill: string) => marked.filter((match) => match[2] === fill).map((match) => Number(match[1]) + 1)
+  expect(laps('fill-wet')).toEqual([14, 15, 16, 17, 18, 19, 20, 21, 22])
+  expect(laps('fill-wet/40')).toEqual([12, 13, 23, 24, 25, 26, 27, 28, 29, 30])
+  expect(html).toContain('Blue strip')
+  const trackOn = (lap: number) => new RegExp(`<th scope="row">${lap}</th>.*?<td>(\\w+|-)</td></tr>`).exec(html)?.[1]
+  expect([0, 11, 12, 14, 31].map(trackOn)).toEqual(['-', 'dry', 'damp', 'wet', 'dry'])
+  expect(show(race(35))).not.toMatch(/fill-wet|Blue strip/)
 })

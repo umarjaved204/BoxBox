@@ -10,6 +10,8 @@ const choices = [
   { name: 'Soft', compound: 'soft' },
   { name: 'Medium', compound: 'medium' },
   { name: 'Hard', compound: 'hard' },
+  { name: 'Inter', compound: 'intermediate' },
+  { name: 'Wet', compound: 'wet' },
 ] as const
 
 interface Props {
@@ -46,9 +48,9 @@ export function PitCall({ config, cars, safetyCar, lap, call, onCall }: Props) {
           <p role="status" className={`rounded px-2 py-0.5 font-semibold ${call ? 'bg-accent text-white' : ''}`}>
             {message}
           </p>
-          <p className="hidden text-xs text-muted lg:block">Keys: S, M, H or 1, 2, 3 to box, Esc to stay out</p>
+          <p className="hidden text-xs text-muted lg:block">Keys: S, M, H, I, W or 1 to 5 to box, Esc to stay out</p>
         </div>
-        <fieldset disabled={!open} className="grid grid-cols-4 gap-2 disabled:opacity-50">
+        <fieldset disabled={!open} className="grid grid-cols-3 gap-2 sm:grid-cols-6 disabled:opacity-50">
           <legend className="sr-only">Call for the next lap</legend>
           {choices.map(({ name, compound }) => (
             <label

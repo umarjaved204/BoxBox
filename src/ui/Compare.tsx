@@ -117,7 +117,7 @@ export function Compare({ config, before, now, lap }: Props) {
       )}
       <p className="mt-1 text-muted">
         {safetyCarCalls(before, reached) === safetyCarCalls(now, reached)
-          ? 'Retirements and random safety cars were the same in both runs.'
+          ? 'Retirements, random safety cars and the weather were the same in both runs.'
           : 'Not a like-for-like comparison: you called the safety car differently in these runs.'}
       </p>
     </section>

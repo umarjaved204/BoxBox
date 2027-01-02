@@ -82,7 +82,7 @@ export function rivalStop(state: RaceState, car: CarState, driver: Driver): Comp
   const mustStop = needsSecondCompound(car.usedCompounds)
 
   if (mustStop && lapsLeft === 1) return bestCompound(config, car.usedCompounds, lapsLeft, weather.track)
-  // shortcut: a rival on rain tyres goes back to slicks even with rain close, revisit in 4.4b (decision 47)
+  // A rival on rain tyres goes back to slicks even with rain close. Waiting helps too much (decision 47).
   if (weather.track !== 'dry' || isRainTyre(car.compound)) return weatherStop(state, car, driver, lapsLeft)
   if (lapsLeft < NO_STOP_LAPS) return undefined
   if (weather.front !== null && weather.front <= WAIT_FOR_RAIN) {

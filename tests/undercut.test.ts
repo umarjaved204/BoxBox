@@ -5,7 +5,7 @@ import tyres from '../src/data/tyres.json'
 import { replay } from '../src/engine/replay'
 import type { RaceConfig } from '../src/engine/types'
 
-const config: RaceConfig = { seed: 9, playerCar: 11, track, tyres, drivers }
+const config: RaceConfig = { seed: 297, playerCar: 11, track, tyres, drivers }
 const HADDIX = 10
 
 /** Seconds from Haddix to the player after `lap`, if the player boxes for hards on `boxLap`. Above 0 is behind. */
@@ -30,4 +30,13 @@ test.each([
   const after = gapToHaddix(boxLap, checkLap)
   expect(after.haddixStops).toEqual([boxLap + 1])
   expect(after.gap < 0).toBe(result === 'works')
+})
+
+test('nothing else decides the example: no rain or forecast, safety car or retirement', () => {
+  for (let lap = 0; lap <= track.laps; lap++) {
+    const { weather, safetyCar, cars } = replay(config, [], lap)
+    expect(weather).toEqual({ track: 'dry', raining: false, front: null })
+    expect(safetyCar).toBeNull()
+    expect(cars.filter((car) => car.retiredOnLap)).toEqual([])
+  }
 })

@@ -10,6 +10,7 @@ import { canRun, hasCrashed, nextPitLap, nextSafetyCarLap } from './raceState'
 import { SafetyCar } from './SafetyCar'
 import { useSpaceKey } from './spaceKey'
 import { TimingTower } from './TimingTower'
+import { Weather } from './Weather'
 
 const tabs = ['Tower', 'Chart'] as const
 
@@ -160,6 +161,7 @@ export function PitWall({
         <p role="status" className={now && !finished ? 'sr-only' : 'px-2 text-lg font-semibold'}>
           {status}
         </p>
+        {now && ready && <Weather track={track} lap={now.lap} weather={now.weather} />}
         {now && ready && (
           <SafetyCar
             track={track}

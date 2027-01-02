@@ -6,5 +6,5 @@
   "wearFactor": 1,
   "pitLoss": 22,
   "safetyCarPitLoss": 12,
-  "rainChance": 0
+  "rainChance": 0.012
 }

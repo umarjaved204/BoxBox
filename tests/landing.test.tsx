@@ -24,7 +24,11 @@ test('the landing page says it is unofficial and links to the race and the rules
   expect(html).toContain('href="#race"')
   expect(html).toContain('href="#how-it-works"')
   expect(html).toContain('id="how-it-works"')
-  expect(html).toContain('href="/?seed=9#race"')
+  expect(html).toContain('href="/?seed=297#race"')
+})
+
+test('How it works says how far to trust the forecast', () => {
+  expect(html.replace(/\s+/g, ' ')).toContain('Rain can be late or miss, but it is never early.')
 })
 
 test('the hero pictures exist', () => {

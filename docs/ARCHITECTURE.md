@@ -12,7 +12,7 @@ Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre v
 
 ## Race rules
 
-- Races on several fictional tracks, all dry until 4.4b turns rain on. Each track file sets its own lap count, pace, tyre wear and pit loss. The first track, Alder Park, has 50 laps, and the values below are for that track.
+- Races on several fictional tracks, where it can rain (see Weather). Each track file sets its own lap count, pace, tyre wear, pit loss and chance of rain. The first track, Alder Park, has 50 laps, and the values below are for that track.
 - 20 cars in 10 fictional teams. The player controls one car.
 - The grid order is fixed in the config. Each car starts 0.4 s* behind the one ahead.
 - Slicks are soft, medium and hard. Each car must use at least two compounds, or 30 s is added to its time at the finish. Using an intermediate or wet tyre lifts this rule.
@@ -247,11 +247,13 @@ Monte Carlo estimates finishing positions by running many copies of the race fro
 
 ## Weather
 
-Built in 4.4a and off on the live site, because Alder Park has a `rainChance` of 0. 4.4b adds the screen and turns rain on. `nextWeather` in `weather.ts` works out the next lap's weather from the current weather and draws for the whole lap. Nothing the player does can change it.
+Alder Park has a `rainChance` of 0.012, so about 46% of races have a front and 33% have rain. `nextWeather` in `weather.ts` works out the next lap's weather from the current weather and draws for the whole lap. Nothing the player does can change it.
 
 - **Front:** while the track is dry, a front appears with the track's `rainChance` per lap, 3 to 8 laps away*. Each lap it vanishes (4%*), stands still (25%*) or comes one lap closer. So rain is never early, but it can be late or miss (decision 43).
 - **Rain:** starts on a damp track. Each lap it stops (12%*). If it goes on, a damp track turns wet (25%*).
 - **Drying:** once the rain has stopped, the track dries one step at a time (30%* per lap). A new front can appear only when it is dry.
+
+`rainLikelihood` gives the chance that a front brings rain before the finish, from the same values. It is the percentage on the screen (decision 48).
 
 The state holds only the track on the next lap, whether it is raining and the front everyone can see. Predictions in Stage 5 get their own weather from their own seeds.
 
@@ -293,7 +295,7 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 `Site` shows the landing page or the race, depending on the address. `App` picks the seed and runs the race, and `PitWall` draws it from the config and the race history.
 
 - **Addresses:** `/` is the landing page and `/#race` is the race. An address with `?seed=`, valid or not, goes straight to the race. The worker starts only when the race opens. Leaving the race loses it, so the How it works link in the pit wall opens a new tab.
-- **Landing page:** the hero, the seed 9 example race in the gap chart, and How it works. The example is simulated on the page, and the rules take their numbers from the track and tyre files.
+- **Landing page:** the hero, the seed 297 example race in the gap chart, and How it works. The example is simulated on the page, and the rules take their numbers from the track and tyre files.
 - **Hero:** the picture grows slowly from 3% to 7% larger than its box and moves at most 1% with the mouse, so its edges never show. It stays still on touch and with reduced motion. Below 768 px a tighter crop sits between the text and the buttons.
 - **Seed:** `?seed=42` in the address repeats a race. Without one, each page load picks a random seed. A bad value shows a message and also gets a random seed. The header always shows the seed in use.
 - **Timing tower:** gaps are calculated from `totalTime`. Team colours follow the order of teams in the config and are decoration only, because the team name is in the row too.
@@ -302,13 +304,14 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Play:** the timer for the next lap starts when the last reply arrives, so laps never pile up. Playing stops at the finish, on an error and when the New race dialog opens.
 - **Space key:** plays or pauses, except with Ctrl, Alt or Cmd, in a dialog, or when the focused element uses Space itself.
 - **Pit call:** `raceRunner.ts` holds one call for the next lap and sends it when that lap starts. It is cleared as it is sent, so a rejected call is not sent again. While a lap is in flight, a new call is for the lap after it. No call is possible for the final lap.
-- **Call keys:** S, M, H or 1, 2, 3 choose a tyre and Esc stays out. Keys with Ctrl, Alt or Cmd, held keys, typing in a field and an open dialog are ignored.
+- **Call keys:** S, M, H, I, W or 1 to 5 choose a tyre and Esc stays out. Keys with Ctrl, Alt or Cmd, held keys, typing in a field and an open dialog are ignored.
+- **Weather:** a bar above the tower shows the track on the next lap, whether it is raining and, with a front, the lap rain is expected on and how likely it is. Only the track is announced to screen readers, because the forecast changes on most laps.
 - **Safety car:** a bar above the tower says when it is out and what a stop costs. Its button calls one on the next lap, and can be cancelled until that lap starts. It is not offered while one is out, and is disabled before the final lap.
 - **Rewind:** picking an earlier lap on the chart, by click, touch or the slider, shows a button that rewinds to the end of that lap and says how many later calls it removes. It works after the finish, but not after a crash. A rewind pauses Play and clears waiting calls, and does nothing while a lap is in flight.
-- **Compare:** after a rewind, the kept run is a dotted line on the gap chart, labelled Before. `Compare.tsx` shows both runs in a table on the picked lap, or on the last lap both reached. It says that retirements and random safety cars were the same, unless the manual safety car calls differ up to that last lap. Then it says the comparison is not like for like. A failed rewind keeps nothing new, and a new race clears the kept run.
+- **Compare:** after a rewind, the kept run is a dotted line on the gap chart, labelled Before. `Compare.tsx` shows both runs in a table on the picked lap, or on the last lap both reached. It says that retirements, random safety cars and the weather were the same, unless the manual safety car calls differ up to that last lap. Then it says the comparison is not like for like. A failed rewind keeps nothing new, and a new race clears the kept run.
 - **Retirements:** a retired car shows Out in the tower, and its line on the chart ends. If the player's car retires, the pit call goes away and the race can still be watched to the finish.
 - **Rejoin estimate:** adds the pit loss to the current gaps and assumes nobody else stops. Behind the safety car it uses the lower pit loss and closes up the gaps first. It never uses the seed.
-- **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Laps behind the safety car are shaded. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name. The Before label moves up or down to keep clear of the other two.
+- **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Laps behind the safety car are shaded. A blue strip along the bottom marks damp laps, and a brighter one wet laps. The table names the track for each lap. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name. The Before label moves up or down to keep clear of the other two.
 - **New race:** a typed seed goes into the address, and an empty one removes `?seed=` from it.
 - **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 768 px, Tower and Chart are tabs. From 768 px the chart is under the tower, and from 1280 px it is beside it, with the pit call below the chart. Below 640 px the tower hides last lap and stops.
 
