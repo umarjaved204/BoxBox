@@ -239,3 +239,20 @@ test('a race can be rewound during it and after the finish, but not after a cras
   const crashed = show({ error: 'Broken', waiting: true, history: [replay(config, [], 3)] })
   expect(crashed).not.toContain('Pick an earlier lap')
 })
+
+test('the weather bar shows the track and the forecast', () => {
+  const state = replay(config, [], 20)
+  const bar = (weather: Partial<typeof state.weather>, lap = 20) =>
+    text(show({ history: [{ ...state, lap, weather: { track: 'dry', raining: false, front: null, ...weather } }] }))
+  expect(bar({})).toContain('|Dry track|No rain in the forecast|')
+  expect(bar({ front: 3 })).toContain('|Dry track|Rain expected in 3 laps (lap 24), 85% likely|')
+  expect(bar({ front: 1 })).toContain('Rain expected in 1 lap (lap 22), 95% likely')
+  expect(bar({ front: 3 }, 47)).toContain('|Rain expected after the finish|')
+  expect(bar({ track: 'damp', raining: true })).toContain('|Damp track, raining|')
+  expect(bar({ track: 'wet' })).toContain('|Wet track, the rain has stopped|')
+})
+
+test('all five tyres can be called', () => {
+  const html = text(showLap(20))
+  for (const name of ['Stay out', 'Soft', 'Medium', 'Hard', 'Inter', 'Wet']) expect(html).toContain(`|${name}|`)
+})
