@@ -5,6 +5,7 @@ import type { Compound } from '../engine/types'
 import { GapChart } from './GapChart'
 import { NewRaceDialog } from './NewRaceDialog'
 import { PitCall } from './PitCall'
+import { PredictionPanel } from './PredictionPanel'
 import { SPEEDS, type RunnerView, type Speed } from './raceRunner'
 import { canRun, hasCrashed, nextPitLap, nextSafetyCarLap } from './raceState'
 import { SafetyCar } from './SafetyCar'
@@ -23,6 +24,8 @@ interface Props {
   onCall: (compound?: Compound) => void
   onSafetyCarCall: (called: boolean) => void
   onRewind: (lap: number) => void
+  onPredict: () => void
+  onCancelPrediction: () => void
   onNewRace: (seed?: number) => void
 }
 
@@ -35,9 +38,11 @@ export function PitWall({
   onCall,
   onSafetyCarCall,
   onRewind,
+  onPredict,
+  onCancelPrediction,
   onNewRace,
 }: Props) {
-  const { config, race, playing, speed, call, safetyCarCall = false } = view
+  const { config, race, playing, speed, call, safetyCarCall = false, prediction } = view
   const { track, drivers, playerCar, seed } = config
   const now = race.history.at(-1)
   const finished = now?.lap === track.laps
@@ -191,8 +196,9 @@ export function PitWall({
             <div className={tab === 'Tower' ? '' : 'max-md:hidden'}>
               <TimingTower config={config} lap={now.lap} cars={now.cars} />
             </div>
-            {/* Below xl this box is ignored, so the pit call can stick to the bottom of the whole page. */}
-            <div className="contents xl:sticky xl:top-18 xl:block">
+            {/* Below xl this box is ignored, so the pit call can stick to the bottom of the whole page.
+                From xl the prediction goes under the pit call, so the calls stay in sight. */}
+            <div className="contents xl:sticky xl:top-18 xl:flex xl:flex-col">
               <div className={tab === 'Chart' ? '' : 'max-md:hidden'}>
                 {/* The key makes a new race forget the lap picked in the old one. */}
                 <GapChart
@@ -215,6 +221,15 @@ export function PitWall({
                   }
                 />
               </div>
+              {((ready && !outOn) || prediction) && (
+                <PredictionPanel
+                  prediction={prediction}
+                  playerCar={playerCar}
+                  open={ready && !outOn}
+                  onPredict={onPredict}
+                  onCancel={onCancelPrediction}
+                />
+              )}
               {ready && !outOn && (
                 <PitCall
                   config={config}

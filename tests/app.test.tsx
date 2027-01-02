@@ -26,6 +26,8 @@ const showView = (view: Partial<RunnerView>) =>
       onCall={noop}
       onSafetyCarCall={noop}
       onRewind={noop}
+      onPredict={noop}
+      onCancelPrediction={noop}
       onNewRace={noop}
     />,
   )
@@ -254,5 +256,5 @@ test('the weather bar shows the track and the forecast', () => {
 
 test('all five tyres can be called', () => {
   const html = text(showLap(20))
-  for (const name of ['Stay out', 'Soft', 'Medium', 'Hard', 'Inter', 'Wet']) expect(html).toContain(`|${name}|`)
+  for (const name of ['Stay out this lap', 'Soft', 'Medium', 'Hard', 'Inter', 'Wet']) expect(html).toContain(`|${name}|`)
 })

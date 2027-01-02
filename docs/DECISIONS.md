@@ -289,3 +289,18 @@ Rain was never earlier than forecast. `tests/weather.test.ts` repeats the check 
 
 ## 49. The example race is seed 297 (updates 41)
 With rain on, seed 9 gets rain on lap 12. In seed 297, boxing on lap 16 beats Haddix, lap 17 is too late, and the race has no rain, forecast, safety car or retirement. `tests/undercut.test.ts` checks all of it. Links with `?seed=` from before 4.4b can now give different races.
+
+## 50. Tyre data comes before the new tracks
+This swaps 5.3 and 5.4. Each track is balanced around the tyre values, so changing those afterwards would mean balancing every track twice. The tyre work is also split: 5.3a fits the data and reports it, and 5.3b changes the game.
+
+## 51. A prediction follows the next call, then the rival rules
+Built in 5.1. This replaces the planned list of future stops, because no screen lets the player enter one. Staying out for the rest of the race would not be a fair guess either. The cost is that a prediction is not about the player's own plan, so the choice is labelled "Stay out this lap" and every result says what happens after it.
+
+## 52. 1,000 runs, when the player asks
+A percentage is then within about 3 points, 95% of the time. In Edge on the development laptop, predictions took from 0.8 to 3.1 s across four tests, and the cause of that spread is not known yet. Predicting on every lap would use battery on phones and often be out of date at 4x. 5.5 measures the speed properly.
+
+## 53. Fitted tyre values must earn their place
+For 5.3a. A fitted value replaces a hand-picked one only if its uncertainty is small and soft, medium and hard keep their order. The exact limit is written down before any fit is run. If the fit does not beat today's values on the 2025 races, which it has not seen, no tyre value changes. Rain tyres stay hand-picked.
+
+## 54. For Stage 6: whether runs that used predictions can rank
+Nothing is built for this yet. It adds to decisions 16 and 45. A prediction gives the player information that a run without one does not have. It never shows the real future, because it does not use the race's seed. Stage 6 has to decide whether such runs can rank. The decision log does not show that a prediction was used, and the browser cannot be trusted to say so.

@@ -1,5 +1,5 @@
 import type { Compound, Decision, RaceConfig } from '../engine/types'
-import type { FromRaceWorker } from '../worker/messages'
+import type { FromPredictionWorker, FromRaceWorker, PositionCounts, ToPredictionWorker } from '../worker/messages'
 import {
   advanceRace,
   canRun,
@@ -18,6 +18,22 @@ export type Speed = (typeof SPEEDS)[number]
 /** Milliseconds from one lap to the next at 1x. */
 const LAP_DELAY = 4000
 
+/** Races simulated for one prediction. A percentage is then within about 3 points, 95% of the time. */
+export const PREDICTION_RUNS = 1000
+
+/** A prediction that is running, done or failed. */
+export interface Prediction {
+  /** Laps completed when it was asked for. */
+  lap: number
+  /** The player's calls for the lap after that. */
+  decisions: Decision[]
+  /** Runs completed so far. */
+  done: number
+  /** Set once it is done. */
+  positionCounts?: PositionCounts
+  error?: string
+}
+
 export interface RunnerView {
   config: RaceConfig
   race: RaceView
@@ -27,12 +43,17 @@ export interface RunnerView {
   call?: Compound
   /** Whether to call the safety car on the next lap. */
   safetyCarCall?: boolean
+  prediction?: Prediction
 }
 
 export type RaceWorker = Pick<Worker, 'onmessage' | 'onerror' | 'postMessage' | 'terminate'>
 
-/** Owns the worker and the play timer. Nothing runs until `start`. */
-export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWorker) {
+/** Owns the workers and the play timer. Nothing runs until `start`. */
+export function createRunner(
+  firstConfig: RaceConfig,
+  createWorker: () => RaceWorker,
+  createPredictionWorker: () => RaceWorker,
+) {
   let view: RunnerView = {
     config: firstConfig,
     race: startRace(undefined, firstConfig).race,
@@ -40,8 +61,14 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     speed: 1,
   }
   let worker: RaceWorker | undefined
+  let predictionWorker: RaceWorker | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   const listeners = new Set<() => void>()
+
+  function show(change: Partial<RunnerView>) {
+    view = { ...view, ...change }
+    listeners.forEach((listener) => listener())
+  }
 
   /** Every change sets the timer again, so there is never more than one. */
   function update(change: Partial<RunnerView>) {
@@ -52,7 +79,48 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     listeners.forEach((listener) => listener())
   }
 
+  /** Ends a prediction or clears its result. */
+  function cancelPrediction() {
+    predictionWorker?.terminate()
+    predictionWorker = undefined
+    // Predictions use `show`, because `update` would keep putting off the next lap.
+    if (view.prediction) show({ prediction: undefined })
+  }
+
+  /** Predicts the finish from the last lap, with the calls waiting for the next one. */
+  function predict() {
+    const { race, config } = view
+    const last = race.history.at(-1)
+    // With a request in flight, the calls shown may no longer be for the lap after `last`.
+    if (!last || race.waiting || !canRun(race, config.track.laps)) return
+    if (last.cars.some(({ id, retiredOnLap }) => id === config.playerCar && retiredOnLap)) return
+    cancelPrediction()
+    const { lap } = last
+    const decisions = nextDecisions()
+    const current = createPredictionWorker()
+    predictionWorker = current
+
+    const finish = (change: Partial<Prediction>) => {
+      current.terminate()
+      predictionWorker = undefined
+      show({ prediction: { lap, decisions, done: PREDICTION_RUNS, ...change } })
+    }
+    current.onmessage = ({ data }: MessageEvent<FromPredictionWorker>) => {
+      if (predictionWorker !== current) return
+      if (data.type === 'progress') show({ prediction: { lap, decisions, done: data.done } })
+      else if (data.type === 'result') finish({ positionCounts: data.positionCounts })
+      else finish({ error: data.message })
+    }
+    current.onerror = () => {
+      if (predictionWorker === current) finish({ error: 'The prediction stopped working. Try again.' })
+    }
+    show({ prediction: { lap, decisions, done: 0 } })
+    const message: ToPredictionWorker = { state: { ...last, config }, decisions, runs: PREDICTION_RUNS }
+    current.postMessage(message)
+  }
+
   function stop() {
+    cancelPrediction()
     clearTimeout(timer)
     worker?.terminate()
     worker = undefined
@@ -76,14 +144,19 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     current.postMessage(message)
   }
 
-  /** Runs the next lap with the calls made for it. */
-  function advance() {
+  /** The calls made for the next lap. */
+  function nextDecisions(): Decision[] {
     const { call, safetyCarCall } = view
     const lap = nextPitLap(view.race, view.config)
     const safetyCarLap = nextSafetyCarLap(view.race, view.config)
     const decisions: Decision[] = call && lap ? [{ lap, type: 'pit', compound: call }] : []
     if (safetyCarCall && safetyCarLap) decisions.push({ lap: safetyCarLap, type: 'safetyCar' })
-    const { race, message } = advanceRace(view.race, decisions)
+    return decisions
+  }
+
+  /** Runs the next lap with the calls made for it. */
+  function advance() {
+    const { race, message } = advanceRace(view.race, nextDecisions())
     if (!message) return
     // Cleared as they are sent, so a rejected call is never sent again.
     update({ race, call: undefined, safetyCarCall: false })
@@ -94,6 +167,7 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
   function rewind(toLap: number) {
     const { race, message } = rewindRace(view.race, toLap)
     if (!message) return
+    cancelPrediction()
     update({ race, playing: false, call: undefined, safetyCarCall: false })
     worker?.postMessage(message)
   }
@@ -110,6 +184,8 @@ export function createRunner(firstConfig: RaceConfig, createWorker: () => RaceWo
     stop,
     advance,
     rewind,
+    predict,
+    cancelPrediction,
     setPlaying: (playing: boolean) => update({ playing }),
     setCall(compound?: Compound) {
       if (nextPitLap(view.race, view.config) !== undefined) update({ call: compound })
