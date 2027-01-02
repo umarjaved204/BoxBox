@@ -2,9 +2,10 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { App } from './App'
 import { Landing } from './Landing'
 
-/** The race has its own address, and a link with a seed goes straight to it. */
+/** The race has its own address, and a link with a seed or track goes straight to it. */
 export function isRace({ search, hash }: Pick<Location, 'search' | 'hash'>): boolean {
-  return hash === '#race' || new URLSearchParams(search).has('seed')
+  const query = new URLSearchParams(search)
+  return hash === '#race' || query.has('seed') || query.has('track')
 }
 
 function subscribe(onChange: () => void) {
