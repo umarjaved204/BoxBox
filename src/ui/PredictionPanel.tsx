@@ -1,34 +1,31 @@
-import type { CarId, Decision } from '../engine/types'
+import type { RaceConfig } from '../engine/types'
+import { FinishChart } from './FinishChart'
 import { finishSummary } from './finishSummary'
+import { callText, percentText, rangeText } from './format'
 import { PREDICTION_RUNS, type Prediction } from './raceRunner'
 
 interface Props {
   prediction?: Prediction
-  playerCar: CarId
+  config: RaceConfig
+  /** Laps completed in the race. */
+  lap: number
+  /** Hides the chart on narrow screens, where it has its own tab. */
+  hideChart: boolean
   /** Whether a new prediction can start. */
   open: boolean
   onPredict: () => void
   onCancel: () => void
 }
 
-function callText(decisions: Decision[]): string {
-  const pit = decisions.find((decision) => decision.type === 'pit')
-  const text = pit ? `Box for ${pit.compound}` : 'Stay out this lap'
-  return decisions.some(({ type }) => type === 'safetyCar') ? `${text} and call the safety car` : text
-}
-
 function resultText(counts: number[]): string {
   const { likely, best, worst, retireShare } = finishSummary(counts)
   if (likely === undefined) return 'You retire in every run.'
-  const range = best === worst ? `P${best}` : `P${best} to P${worst}`
-  const percent = Math.round(retireShare * 100)
-  const retire = retireShare > 0 && percent === 0 ? 'under 1' : percent
-  return `Most likely P${likely}. At least 80% of finishes are ${range}. You retire in ${retire}% of runs.`
+  return `Most likely P${likely}. At least 80% of finishes are ${rangeText(best, worst)}. You retire in ${percentText(retireShare)} of runs.`
 }
 
 /** Starts and cancels a prediction, and shows its progress and result. */
-export function PredictionPanel({ prediction, playerCar, open, onPredict, onCancel }: Props) {
-  const counts = prediction?.positionCounts?.[playerCar]
+export function PredictionPanel({ prediction, config, lap, hideChart, open, onPredict, onCancel }: Props) {
+  const counts = prediction?.positionCounts?.[config.playerCar]
   const running = prediction && !prediction.positionCounts && !prediction.error
   return (
     <section
@@ -74,6 +71,15 @@ export function PredictionPanel({ prediction, playerCar, open, onPredict, onCanc
           {running ? 'Cancel prediction' : 'Predict finish'}
         </button>
       </div>
+      {prediction && (
+        <div className={hideChart ? 'max-md:hidden' : ''}>
+          <FinishChart
+            config={config}
+            prediction={prediction}
+            before={prediction.lap === lap ? prediction.before : undefined}
+          />
+        </div>
+      )}
     </section>
   )
 }
