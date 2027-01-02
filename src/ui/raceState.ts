@@ -1,16 +1,22 @@
 import type { Decision, RaceConfig, RaceState } from '../engine/types'
 import type { FromRaceWorker, ToRaceWorker } from '../worker/messages'
 
-/** The race as the page knows it. */
-export interface RaceView {
-  raceId: number
-  lastRequestId: number
-  /** True from sending a request until its reply. Only one request runs at a time. */
-  waiting: boolean
+/** The laps and calls of one attempt at a race. */
+export interface Run {
   /** One entry per lap, starting with the grid. Empty until the race starts. */
   history: Omit<RaceState, 'config'>[]
   /** The player's calls, including those for the lap in flight. */
   calls: Decision[]
+}
+
+/** The race as the page knows it. */
+export interface RaceView extends Run {
+  raceId: number
+  lastRequestId: number
+  /** True from sending a request until its reply. Only one request runs at a time. */
+  waiting: boolean
+  /** The run to compare with. Undefined until the first rewind. */
+  kept?: Run
   error?: string
 }
 
@@ -71,7 +77,13 @@ export function receiveReply(race: RaceView, reply: FromRaceWorker): RaceView {
   const { lap, cars, safetyCar } = reply
   // Lap N is entry N, so this adds the next lap and also drops the laps after a rewind.
   const history = [...race.history.slice(0, lap), { lap, cars, safetyCar }]
-  return { ...race, waiting: false, error: undefined, history, calls: callsTo(lap) }
+  const rewound = lap < race.history.length
+  // A shorter attempt never replaces a longer one.
+  const kept =
+    rewound && race.history.length >= (race.kept?.history.length ?? 0)
+      ? { history: race.history, calls: race.calls }
+      : race.kept
+  return { ...race, waiting: false, error: undefined, history, calls: callsTo(lap), kept }
 }
 
 /** After a crash no reply will come, so the race stays waiting and only a new race can follow. */
