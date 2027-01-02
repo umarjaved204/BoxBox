@@ -1,7 +1,7 @@
 # Tyre calibration
 
 Estimates how fast tyres wear in real dry races, to check the hand-picked values in `src/data/tyres.json`.
-It runs by hand on a computer. The game, the site and CI never run it.
+It also measures the real circuits in the game. It runs by hand on a computer. The game, the site and CI never run it.
 
 ## Data, credit and licence
 
@@ -21,6 +21,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python check_laps.py
 .venv\Scripts\python check_fit.py
 .venv\Scripts\python fit.py
+.venv\Scripts\python circuits.py
 ```
 
 The first download takes 10 to 15 minutes. `laps.py` counts the laps kept and dropped, and the two `check_` files test the scripts on made-up races.
@@ -88,3 +89,24 @@ Fitted from [OpenF1](https://openf1.org/) data, which is under [CC BY-NC-SA 4.0]
 - Drivers look after their tyres, so real wear is understated.
 - Fuel load is not in the data. It is assumed to fall evenly from 110 kg to zero. It falls lap for lap as tyres age, so a wrong guess moves every wear value.
 - The track usually gets faster during a race. That also hides some wear.
+
+## Circuits in the game
+
+From `circuits.py`. Lap time is the quickest driver's typical clean lap, without fuel. A stop is the two pit laps compared with that driver's normal laps, under green flags. Wear is a multiple of the game's own tyre values.
+
+| Race | Laps | Lap time | Stop | Stops measured | Wear |
+|---|---|---|---|---|---|
+| Singapore 2023 | 63 | 95.8 s | 28.7 s | 3 | 0.72 |
+| Singapore 2024 | 62 | 95.1 s | 29.8 s | 22 | 1.22 |
+| Singapore 2025 | 62 | 94.5 s | 23.5 s | 21 | 1.13 |
+| **Singapore in the game** | 62 | 95 s | 23.5 s | | 1.1 |
+| Bahrain 2023 | 57 | 95.8 s | 25.4 s | 39 | 1.91 |
+| Bahrain 2024 | 57 | 94.0 s | 24.8 s | 33 | 2.23 |
+| Bahrain 2025 | 57 | 95.7 s | 22.4 s | 18 | 2.03 |
+| **Bahrain in the game** | 57 | 96 s | 25 s | | 2 |
+| Spa 2024 | 44 | 105.6 s | 19.1 s | 22 | 1.80 |
+| **Spa in the game** | 44 | 106 s | 19 s | | 1.8 |
+
+Spa 2023 and 2025 were wet. Measured from [OpenF1](https://openf1.org/) data, which is under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That licence applies to the data, not to the code. The values in the game are rounded.
+
+Lap time includes some tyre wear, so it is a little slow for a new tyre. Wear has the same limits as the fit above, and a single race is noisy.
