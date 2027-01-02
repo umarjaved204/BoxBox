@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { stintTime, tyreWear } from '../src/engine/tyres'
+import { slick } from './slick'
 
-const medium = { offset: 0.5, linear: 0.055, cliff: 23 }
+const medium = slick(0.5, 0.055, 23)
 
 test.each([
   ['new', 0, 1, 0],

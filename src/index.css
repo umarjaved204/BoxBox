@@ -37,6 +37,8 @@
   --color-soft: #ff5a52;
   --color-medium: #f5c518;
   --color-hard: #f2f4f7;
+  --color-intermediate: #4cc36a;
+  --color-wet: #5b9dff;
 
   --animate-push-in: push-in 14s ease-out forwards;
 

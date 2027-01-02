@@ -142,8 +142,8 @@ test('a rewind keeps calls up to its lap and drops later ones', () => {
   const log: Decision[] = [pit(16), { lap: 17, type: 'safetyCar' }, pit(30)]
   const { worker, rewind } = afterLaps(50, log)
   const check = (toLap: number, kept: Decision[]) => {
-    const { lap, cars, safetyCar } = replay(config, kept, toLap)
-    expect(rewind(toLap)).toEqual({ raceId: 1, requestId: 99, type: 'lap', lap, cars, safetyCar })
+    const { lap, cars, safetyCar, weather } = replay(config, kept, toLap)
+    expect(rewind(toLap)).toEqual({ raceId: 1, requestId: 99, type: 'lap', lap, cars, safetyCar, weather })
     expect(worker.live()?.log).toEqual(kept)
   }
   check(50, log) // The current lap, so nothing changes.

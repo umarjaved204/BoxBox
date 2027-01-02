@@ -28,7 +28,7 @@ test('a retired car does not count as ahead', () => {
   expect(rejoin(withRetired, 1, 22)).toEqual({ position: 2, behind: 3 })
 })
 
-const track = { id: 'test', name: 'Test', laps: 50, basePace: 90, wearFactor: 1, pitLoss: 22, safetyCarPitLoss: 12 }
+const track = { id: 'test', name: 'Test', laps: 50, basePace: 90, wearFactor: 1, pitLoss: 22, safetyCarPitLoss: 12, rainChance: 0 }
 
 test('behind the safety car the estimate closes the gaps first, except on its first lap', () => {
   // Gaps to the leader are 0, 5, 20, 30 and 60 s, and 30% of each interval is 0, 1.5, 6, 9 and 18 s.

@@ -1,5 +1,7 @@
 {
-  "soft": { "offset": 0, "linear": 0.09, "cliff": 14 },
-  "medium": { "offset": 0.5, "linear": 0.055, "cliff": 23 },
-  "hard": { "offset": 0.8, "linear": 0.035, "cliff": 34 }
+  "soft": { "offset": { "dry": 0, "damp": 8, "wet": 20 }, "linear": 0.09, "cliff": 14 },
+  "medium": { "offset": { "dry": 0.5, "damp": 8.3, "wet": 20.5 }, "linear": 0.055, "cliff": 23 },
+  "hard": { "offset": { "dry": 0.8, "damp": 8.6, "wet": 21 }, "linear": 0.035, "cliff": 34 },
+  "intermediate": { "offset": { "dry": 5, "damp": 4, "wet": 8.5 }, "linear": 0.06, "cliff": 25 },
+  "wet": { "offset": { "dry": 8, "damp": 6.5, "wet": 7 }, "linear": 0.06, "cliff": 30 }
 }

@@ -4,6 +4,8 @@ const colours: Record<Compound, string> = {
   soft: 'border-soft text-soft',
   medium: 'border-medium text-medium',
   hard: 'border-hard text-hard',
+  intermediate: 'border-intermediate text-intermediate',
+  wet: 'border-wet text-wet',
 }
 
 /** Hidden from screen readers, so always put the compound's name next to it. */

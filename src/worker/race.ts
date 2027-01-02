@@ -32,8 +32,8 @@ export function handleMessage(
   const { raceId, requestId } = message
   try {
     const next = run(race, message)
-    const { lap, cars, safetyCar } = next.state
-    return { race: next, reply: { raceId, requestId, type: 'lap', lap, cars, safetyCar } }
+    const { lap, cars, safetyCar, weather } = next.state
+    return { race: next, reply: { raceId, requestId, type: 'lap', lap, cars, safetyCar, weather } }
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error)
     return { race, reply: { raceId, requestId, type: 'error', message: text } }

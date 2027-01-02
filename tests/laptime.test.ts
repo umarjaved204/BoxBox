@@ -2,6 +2,8 @@ import * as fc from 'fast-check'
 import { expect, test } from 'vitest'
 import { lapNoise, lapTime } from '../src/engine/laptime'
 import type { Driver, RaceConfig } from '../src/engine/types'
+import tyres from '../src/data/tyres.json'
+import { slick } from './slick'
 
 const driver: Driver = {
   id: 0,
@@ -15,11 +17,13 @@ const driver: Driver = {
 const config: RaceConfig = {
   seed: 1,
   playerCar: 0,
-  track: { id: 'test', name: 'Test', laps: 60, basePace: 80, wearFactor: 2, pitLoss: 20, safetyCarPitLoss: 10 },
+  track: { id: 'test', name: 'Test', laps: 60, basePace: 80, wearFactor: 2, pitLoss: 20, safetyCarPitLoss: 10, rainChance: 0 },
   tyres: {
-    soft: { offset: 0, linear: 0.09, cliff: 14 },
-    medium: { offset: 0.5, linear: 0.055, cliff: 23 },
-    hard: { offset: 0.8, linear: 0.035, cliff: 34 },
+    soft: slick(0, 0.09, 14),
+    medium: slick(0.5, 0.055, 23),
+    hard: slick(0.8, 0.035, 34),
+    intermediate: tyres.intermediate,
+    wet: tyres.wet,
   },
   drivers: [driver],
 }
@@ -30,7 +34,7 @@ test.each([
   ['mid race, worn medium', 'medium', 25, 30, 84.67],
   ['last lap has no fuel left', 'hard', 10, 60, 81.8],
 ] as const)('lap time: %s', (_, compound, tyreAge, lap, seconds) => {
-  const time = lapTime(config, driver, { compound, tyreAge }, lap)
+  const time = lapTime(config, driver, { compound, tyreAge }, lap, 'dry')
   expect(time).toBeCloseTo(seconds + lapNoise(1, lap, 0), 10)
 })
 

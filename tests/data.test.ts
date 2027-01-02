@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import alderPark from '../src/data/tracks/alder-park.json'
 import tyreData from '../src/data/tyres.json'
-import type { Compound, Track, TyreParams } from '../src/engine/types'
+import type { Compound, Track, TrackCondition, TyreParams } from '../src/engine/types'
 
 // The type annotations make the typecheck fail if a file stops matching the engine types.
 const track: Track = alderPark
@@ -16,10 +16,20 @@ test('the track has a whole number of laps and positive times', () => {
 
 test('softer tyres are faster when new and wear out sooner', () => {
   const { soft, medium, hard } = tyres
-  expect(soft.offset).toBeLessThan(medium.offset)
-  expect(medium.offset).toBeLessThan(hard.offset)
+  expect(soft.offset.dry).toBeLessThan(medium.offset.dry)
+  expect(medium.offset.dry).toBeLessThan(hard.offset.dry)
   expect(soft.linear).toBeGreaterThan(medium.linear)
   expect(medium.linear).toBeGreaterThan(hard.linear)
   expect(soft.cliff).toBeLessThan(medium.cliff)
   expect(medium.cliff).toBeLessThan(hard.cliff)
+})
+
+test('each kind of tyre is the fastest one on its own track', () => {
+  const fastest = (track: TrackCondition) =>
+    Object.entries(tyres).reduce((best, tyre) => (tyre[1].offset[track] < best[1].offset[track] ? tyre : best))[0]
+  expect([fastest('dry'), fastest('damp'), fastest('wet')]).toEqual(['soft', 'intermediate', 'wet'])
+})
+
+test('rain is off on the live track until 4.4b', () => {
+  expect(track.rainChance).toBe(0)
 })
