@@ -10,6 +10,10 @@ const calls = new Map<string, Compound | undefined>([
   ['2', 'medium'],
   ['h', 'hard'],
   ['3', 'hard'],
+  ['i', 'intermediate'],
+  ['4', 'intermediate'],
+  ['w', 'wet'],
+  ['5', 'wet'],
   ['escape', undefined],
 ])
 
