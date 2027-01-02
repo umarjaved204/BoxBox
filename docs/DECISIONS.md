@@ -316,3 +316,8 @@ FastF1 was the plan from the start. Version 3.10 signs in to an F1 account befor
 [OpenF1](https://openf1.org/) is free, needs no account and covers the same seasons, 2023 to 2025. Its data is under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), so it can only be used for non-commercial work and must be credited. The licence applies to the data, not to this code. Downloads stay out of Git.
 
 OpenF1 lists stints one or two laps early in some races. Its pit-out laps were right in every race compared with another source, so the script uses those to decide when a stint starts. `scripts/calibrate/README.md` has the checks.
+
+## 57. The tyre values stay hand-picked
+The result of 5.3a. None of the five fitted values passed the rule written down before the fit (`scripts/calibrate/RULE.md`). The soft wear and both offsets are too uncertain. Medium and hard wear are precise enough, but the data cannot tell which of them is higher. On the 2025 races, today's values had a slightly smaller error than the fitted ones.
+
+So 5.3b has nothing to put in and is skipped. Races, seeds and balance stay as they are. The cliffs were never going to be replaced, because long stints mostly come from tyres that were doing well. `scripts/calibrate/README.md` has the numbers and limits.

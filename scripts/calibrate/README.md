@@ -55,3 +55,36 @@ These laps are dropped:
 - **Starting ages are not always right.** In those two races, a few sets listed as new by OpenF1 are listed as used by PitPass. Their real age is probably a few laps higher.
 - **Flags look complete.** Every flag that is never cleared starts in the last minute of the race or later. In four races the whole field was slow for one lap after a restart, or behind a safety car, without a flag. The other filters drop all of those laps.
 - **2023 Imola is missing** because the race was cancelled.
+
+## Results
+
+**No value passed the rule, so the game keeps its hand-picked values.** Fitted on 14,759 laps from 2023 and 2024, and tested on 7,234 laps from 2025, all up to today's cliffs. Two runs gave identical numbers.
+
+| Value | Today | Fitted, fuel at 0.030 | 95% range | ± | Limit | Fitted, fuel at 0.025 to 0.035 | Result |
+|---|---|---|---|---|---|---|---|
+| Medium offset (s) | 0.500 | 0.444 | 0.195 to 0.664 | 0.235 | 0.150 | 0.644 to 0.245 | Keep: too uncertain |
+| Hard offset (s) | 0.800 | 0.445 | 0.181 to 0.671 | 0.245 | 0.150 | 0.607 to 0.282 | Keep: too uncertain |
+| Soft wear (s per lap) | 0.090 | 0.107 | 0.076 to 0.135 | 0.030 | 0.010 | 0.115 to 0.099 | Keep: too uncertain |
+| Medium wear (s per lap) | 0.055 | 0.057 | 0.047 to 0.066 | 0.009 | 0.010 | 0.053 to 0.061 | Keep: order not clear |
+| Hard wear (s per lap) | 0.035 | 0.054 | 0.045 to 0.062 | 0.008 | 0.010 | 0.045 to 0.062 | Keep: order not clear |
+
+Fitted from [OpenF1](https://openf1.org/) data, which is under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). That licence applies to the data, not to the code. The lap filter above and the fit are changes made here.
+
+- **Order.** The wear order held in 76.0% of resamples with fuel at 0.030, 94.8% at 0.025 and 42.2% at 0.035. The rule needs 95% in all three. The data cannot say that mediums wear faster than hards.
+- **2025.** Average error in seconds per lap, for information, because no mix was left to test:
+
+| Fuel (s per kg) | Today's values | All five fitted values | No wear |
+|---|---|---|---|
+| 0.030 | 0.476 | 0.481 | 0.564 |
+| 0.025 | 0.481 | 0.482 | 0.546 |
+| 0.035 | 0.501 | 0.502 | 0.602 |
+
+- **Cliffs.** Real laps past today's cliffs show no sudden loss. They were 0.1 to 1.0 s faster than the fitted straight line, where the game adds time. This does not show that cliffs do not exist, because teams mostly keep going on tyres that still work.
+- **Tracks.** Wear in single races was 0.3 to 1.5 times the fit for the middle 80% of races. This is a rough guide for track wear factors, and part of the spread is noise.
+
+## Limits
+
+- Soft, medium and hard are labels. The real rubber behind them changes from race to race.
+- Drivers look after their tyres, so real wear is understated.
+- Fuel load is not in the data. It is assumed to fall evenly from 110 kg to zero. It falls lap for lap as tyres age, so a wrong guess moves every wear value.
+- The track usually gets faster during a race. That also hides some wear.

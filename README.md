@@ -2,7 +2,7 @@
 
 An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. You can rewind to any lap, try another call and compare the two runs.
 
-**Work in progress.** You can play a full race today. Tyre values based on real data are next.
+**Work in progress.** You can play a full race today. More tracks are next.
 
 ## What works now
 
@@ -23,7 +23,7 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 
 ## Planned
 
-1. Tyre curves based on real data and more tracks
+1. More tracks
 2. Accounts, cloud saves and leaderboards
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the full list.

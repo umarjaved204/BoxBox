@@ -8,7 +8,7 @@ UI decision -> Worker -> Pure engine -> New race state -> UI
 
 Races run entirely in the browser. From Stage 6, a Cloudflare Worker adds accounts, saves and leaderboards, and runs the same engine to verify scores.
 
-Numbers marked * are starting values chosen by hand. Stage 5 replaces the tyre values with ones fitted from real data.
+Numbers marked * are starting values chosen by hand. Milestone 5.3a checked the dry tyre values against real races, and none of the fitted values was clear enough to replace them (decision 57).
 
 ## Race rules
 
