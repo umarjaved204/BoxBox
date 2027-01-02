@@ -1,0 +1,10 @@
+{
+  "id": "cinder-flats",
+  "name": "Cinder Flats",
+  "laps": 56,
+  "basePace": 84,
+  "wearFactor": 1.6,
+  "pitLoss": 19,
+  "safetyCarPitLoss": 10,
+  "rainChance": 0.005
+}
