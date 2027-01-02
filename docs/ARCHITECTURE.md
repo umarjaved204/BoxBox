@@ -209,6 +209,7 @@ Positions and gaps are calculated from `totalTime`, not stored.
 | `safetyCarEnd` | lap |
 | `front`, `frontDistance`, `frontMove` | lap |
 | `rainEnd`, `trackChange` | lap |
+| `prediction` | run number, in place of the car |
 
 Draws that belong to the lap use car `-1`. The hash is 32-bit MurmurHash3 over the four inputs as integers. Each purpose has a fixed number in `rng.ts`. A new purpose gets a new number, so existing draws never move.
 
@@ -239,11 +240,13 @@ A manual safety car:
 
 ## Predictions
 
-Monte Carlo estimates finishing positions by running many copies of the race from the current state.
+Monte Carlo estimates finishing positions by running 1,000 copies of the race from the last completed lap. `predictRun` in `predict.ts` plays one of them.
 
-- Each run copies the current state and replaces `config.seed` with a hash of the race seed, current lap and run number. The past stays as it happened and the future differs in every run.
+- Each run copies the state and replaces `config.seed` with a hash of the race seed, lap and run number. If that is ever the race's own seed, it is changed. The past stays as it happened and the future differs in every run.
+- Every call tested from the same lap meets the same 1,000 futures, so two calls can be compared fairly.
 - State holds nothing about the future. For example, `safetyCar` stores laps already run, not when it will end.
-- The player's car follows the planned stops being tested. Without a plan, it follows the rival rules.
+- The player's calls apply on the next lap, including staying out and a manual safety car. After that lap, the player's car follows the rival rules (decision 51).
+- Retirements are counted apart from finishing positions.
 
 ## Weather
 
@@ -255,7 +258,7 @@ Alder Park has a `rainChance` of 0.012, so about 46% of races have a front and 3
 
 `rainLikelihood` gives the chance that a front brings rain before the finish, from the same values. It is the percentage on the screen (decision 48).
 
-The state holds only the track on the next lap, whether it is raining and the front everyone can see. Predictions in Stage 5 get their own weather from their own seeds.
+The state holds only the track on the next lap, whether it is raining and the front everyone can see. Predictions get their own weather from their own seeds.
 
 Measured on a laptop in Node, warm: a median of 0.9 ms for a full dry race, and 1.8 ms with constant rain fronts. That does not change decision 18, but 6.4 should measure rainy races too.
 
@@ -311,22 +314,28 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Compare:** after a rewind, the kept run is a dotted line on the gap chart, labelled Before. `Compare.tsx` shows both runs in a table on the picked lap, or on the last lap both reached. It says that retirements, random safety cars and the weather were the same, unless the manual safety car calls differ up to that last lap. Then it says the comparison is not like for like. A failed rewind keeps nothing new, and a new race clears the kept run.
 - **Retirements:** a retired car shows Out in the tower, and its line on the chart ends. If the player's car retires, the pit call goes away and the race can still be watched to the finish.
 - **Rejoin estimate:** adds the pit loss to the current gaps and assumes nobody else stops. Behind the safety car it uses the lower pit loss and closes up the gaps first. It never uses the seed.
+- **Prediction:** Predict finish uses the last completed lap and the calls waiting for the next one. Laps can keep playing, and its progress never delays them. The result names its lap and call, and says that the car pits like a rival after that lap. Predicting again replaces it, and a rewind or new race clears it. No prediction can start after the finish or once the player's car is out.
 - **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Laps behind the safety car are shaded. A blue strip along the bottom marks damp laps, and a brighter one wet laps. The table names the track for each lap. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name. The Before label moves up or down to keep clear of the other two.
 - **New race:** a typed seed goes into the address, and an empty one removes `?seed=` from it.
 - **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 768 px, Tower and Chart are tabs. From 768 px the chart is under the tower, and from 1280 px it is beside it, with the pit call below the chart. Below 640 px the tower hides last lap and stops.
 
-### Planned messages
+### Prediction messages
 
-Stage 5 adds a second worker for Monte Carlo runs only. Cancelling means terminating it and starting a new one.
+Predictions run in a second worker. Each one gets a new worker, and cancelling ends it, so messages need no IDs and the race worker is never affected.
 
 ```ts
-type ToPredictionWorker =
-  { id: number; type: 'predict'; state: RaceState; plan: Decision[]; runs: number }
+interface ToPredictionWorker {
+  state: RaceState
+  decisions: Decision[]   // for the next lap
+  runs: number
+}
+
+type PositionCounts = Record<CarId, number[]>   // runs per position, then retirements
 
 type FromPredictionWorker =
-  | { id: number; type: 'progress'; done: number }
-  | { id: number; type: 'result'; positionCounts: Record<CarId, number[]> }
-  | { id: number; type: 'error'; message: string }
+  | { type: 'progress'; done: number }          // every 50 runs
+  | { type: 'result'; positionCounts: PositionCounts }
+  | { type: 'error'; message: string }
 ```
 
 ## Server (Stage 6)
@@ -354,7 +363,7 @@ One Cloudflare Worker serves the site and the API, with a D1 database. Guests ca
 ## Folders
 
 ```
-src/engine/          types, rng, tyres, laptime, traffic, rivals, safetycar, step, replay
+src/engine/          types, rng, tyres, laptime, traffic, rivals, safetycar, weather, step, replay, predict
 src/worker/          messages, race worker, prediction worker
 src/ui/              components, charts, state
 src/data/            one JSON per track, tyres as JSON, drivers as TypeScript
