@@ -1,30 +1,33 @@
 import { expect, test } from 'vitest'
-import track from '../src/data/tracks/alder-park.json'
+import { defaultTrack, tracks } from '../src/data/tracks'
 import tyres from '../src/data/tyres.json'
 import { stintTime } from '../src/engine/tyres'
-import type { Compound } from '../src/engine/types'
+import type { Compound, Track } from '../src/engine/types'
 import { slick } from './slick'
 
 const compounds: Compound[] = ['soft', 'medium', 'hard']
 
-function stint(compound: Compound, laps: number): number {
-  return stintTime(tyres[compound], 0, laps, track.wearFactor)
+/** Tyre time for a stint of each length, so that trying every pair of stops stays quick. */
+function stints(compound: Compound, track: Track): number[] {
+  return Array.from({ length: track.laps + 1 }, (_, laps) => stintTime(tyres[compound], 0, laps, track.wearFactor))
 }
 
 /** Best tyre time plus pit cost over every stop lap. No traffic or noise. */
-function oneStop(a: Compound, b: Compound): number {
+function oneStop(a: Compound, b: Compound, track = defaultTrack): number {
+  const [first, second] = [stints(a, track), stints(b, track)]
   let best = Infinity
   for (let stop = 1; stop < track.laps; stop++) {
-    best = Math.min(best, stint(a, stop) + stint(b, track.laps - stop) + track.pitLoss)
+    best = Math.min(best, first[stop]! + second[track.laps - stop]! + track.pitLoss)
   }
   return best
 }
 
-function twoStop(a: Compound, b: Compound, c: Compound): number {
+function twoStop(a: Compound, b: Compound, c: Compound, track = defaultTrack): number {
+  const [one, two, three] = [stints(a, track), stints(b, track), stints(c, track)]
   let best = Infinity
   for (let first = 1; first < track.laps - 1; first++) {
     for (let second = first + 1; second < track.laps; second++) {
-      const time = stint(a, first) + stint(b, second - first) + stint(c, track.laps - second)
+      const time = one[first]! + two[second - first]! + three[track.laps - second]!
       best = Math.min(best, time + 2 * track.pitLoss)
     }
   }
@@ -32,6 +35,36 @@ function twoStop(a: Compound, b: Compound, c: Compound): number {
 }
 
 const oneStops = [oneStop('soft', 'hard'), oneStop('soft', 'medium'), oneStop('medium', 'hard')]
+
+/** The quickest mix of tyres for each number of stops. The order of the stints does not change the time. */
+function bestPlans(track: Track) {
+  const mixes = (stops: 1 | 2) =>
+    compounds.flatMap((a, i) =>
+      compounds.slice(i).flatMap((b, j) => {
+        if (stops === 1) return a === b ? [] : [{ mix: `${a} ${b}`, time: oneStop(a, b, track) }]
+        return compounds
+          .slice(i + j)
+          .filter((c) => new Set([a, b, c]).size > 1)
+          .map((c) => ({ mix: `${a} ${b} ${c}`, time: twoStop(a, b, c, track) }))
+      }),
+    )
+  const quickest = (plans: { mix: string; time: number }[]) => plans.reduce((x, y) => (y.time < x.time ? y : x))
+  return { one: quickest(mixes(1)), two: quickest(mixes(2)) }
+}
+
+// The table of tracks in docs/ARCHITECTURE.md. Update both together.
+test.each([
+  ['alder-park', 'soft hard', 'soft soft medium', 4.0],
+  ['port-sella', 'medium hard', 'soft soft medium', 0.5],
+  ['cinder-flats', 'medium hard', 'soft soft hard', -1.4],
+  ['greywater', 'soft medium', 'soft soft medium', 7.6],
+])('at %s the best one-stop is %s, and the best two-stop (%s) is %f s slower', (id, oneMix, twoMix, slower) => {
+  const { track } = tracks.find(({ track }) => track.id === id)!
+  const { one, two } = bestPlans(track)
+  expect(one.mix).toBe(oneMix)
+  expect(two.mix).toBe(twoMix)
+  expect(Math.abs(two.time - one.time - slower)).toBeLessThanOrEqual(0.05)
+})
 
 // The ranges come from docs/ARCHITECTURE.md. Update both together.
 test('the one-stop strategies are within 2.3 s of each other', () => {
