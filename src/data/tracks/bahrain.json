@@ -1,0 +1,10 @@
+{
+  "id": "bahrain",
+  "name": "Bahrain",
+  "laps": 57,
+  "basePace": 96,
+  "wearFactor": 2,
+  "pitLoss": 25,
+  "safetyCarPitLoss": 13,
+  "rainChance": 0.003
+}

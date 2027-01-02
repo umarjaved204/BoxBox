@@ -11,7 +11,7 @@ import { useRace } from './useRace'
 /** Car 11 starts mid-grid and has the most useful undercut chances (decision 29). */
 export const raceConfig = (seed: number, track: Track): RaceConfig => ({ seed, playerCar: 11, track, tyres, drivers })
 
-/** `search` is the query part of the page address, such as `?track=greywater&seed=42`. */
+/** `search` is the query part of the page address, such as `?track=spa&seed=42`. */
 export function App({ search }: { search: string }) {
   const [first] = useState(() => ({ seed: chooseSeed(search), track: chooseTrack(search) }))
   const [problems, setProblems] = useState([first.track.problem, first.seed.problem])

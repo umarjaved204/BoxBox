@@ -23,7 +23,8 @@ GitHub Actions, Cloudflare Workers + D1, OAuth sign-in. Python + OpenF1 data off
 - Never commit secrets or store passwords.
 
 ## Content
-- Fictional teams, drivers and tracks. No official logos. Label the app unofficial.
+- Fictional teams and drivers. Tracks may be real circuits, by plain place name only.
+- No official logos, liveries, track maps, series names or sponsor names. Label the app unofficial.
 
 ## Workflow
 - One milestone at a time, one branch and pull request each. Plan first and wait for approval.

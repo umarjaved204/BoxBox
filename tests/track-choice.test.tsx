@@ -14,7 +14,7 @@ test.each(['', '?seed=42', '?other=1'])('the address "%s" means Alder Park, with
   expect(chooseTrack(search)).toEqual({ track: defaultTrack })
 })
 
-test.each(['?track=', '?track=monaco', '?track=Port-Sella', '?seed=42&track=__proto__'])(
+test.each(['?track=', '?track=monaco', '?track=Spa', '?track=port-sella', '?seed=42&track=__proto__'])(
   'an unknown track in "%s" means Alder Park, with a message',
   (search) => {
     const { track, problem } = chooseTrack(search)
@@ -24,9 +24,9 @@ test.each(['?track=', '?track=monaco', '?track=Port-Sella', '?seed=42&track=__pr
 )
 
 test('the race uses the track and seed from the address', () => {
-  const html = renderToStaticMarkup(<App search="?track=port-sella&seed=4242" />).replace(/<!-- -->/g, '')
-  expect(html).toContain('Port Sella, seed <span class="font-mono text-ink">4242<')
-  expect(html).toContain('Lap - / 64')
+  const html = renderToStaticMarkup(<App search="?track=singapore&seed=4242" />).replace(/<!-- -->/g, '')
+  expect(html).toContain('Singapore, seed <span class="font-mono text-ink">4242<')
+  expect(html).toContain('Lap - / 62')
   expect(html).not.toContain('role="alert"')
 })
 
@@ -52,8 +52,8 @@ test('New race lists every track with its facts, and starts on the current one',
 test('the facts of each track', () => {
   expect(tracks.map(({ track }) => trackFacts(track))).toEqual([
     '50 laps, 22 s per stop, medium tyre wear, some rain',
-    '64 laps, 25 s per stop, low tyre wear, little rain',
-    '56 laps, 19 s per stop, high tyre wear, little rain',
-    '44 laps, 23 s per stop, medium tyre wear, a lot of rain',
+    '62 laps, 23.5 s per stop, medium tyre wear, some rain',
+    '57 laps, 25 s per stop, high tyre wear, little rain',
+    '44 laps, 19 s per stop, high tyre wear, a lot of rain',
   ])
 })

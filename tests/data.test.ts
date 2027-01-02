@@ -43,11 +43,11 @@ test('each kind of tyre is the fastest one on its own track', () => {
   expect([fastest('dry'), fastest('damp'), fastest('wet')]).toEqual(['soft', 'intermediate', 'wet'])
 })
 
-test('each track has the chance of rain that its strategy was checked with (decisions 46 and 58)', () => {
+test('each track has the chance of rain that its strategy was checked with (decisions 46 and 59)', () => {
   expect(Object.fromEntries(tracks.map(({ track }) => [track.id, track.rainChance]))).toEqual({
     'alder-park': 0.012,
-    'port-sella': 0.008,
-    'cinder-flats': 0.005,
-    greywater: 0.025,
+    singapore: 0.012,
+    bahrain: 0.003,
+    spa: 0.025,
   })
 })

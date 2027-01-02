@@ -1,0 +1,10 @@
+{
+  "id": "spa",
+  "name": "Spa",
+  "laps": 44,
+  "basePace": 106,
+  "wearFactor": 1.8,
+  "pitLoss": 19,
+  "safetyCarPitLoss": 10,
+  "rainChance": 0.025
+}

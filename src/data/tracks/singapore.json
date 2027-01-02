@@ -1,0 +1,10 @@
+{
+  "id": "singapore",
+  "name": "Singapore",
+  "laps": 62,
+  "basePace": 95,
+  "wearFactor": 1.1,
+  "pitLoss": 23.5,
+  "safetyCarPitLoss": 13,
+  "rainChance": 0.012
+}

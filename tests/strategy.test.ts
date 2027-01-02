@@ -55,9 +55,9 @@ function bestPlans(track: Track) {
 // The table of tracks in docs/ARCHITECTURE.md. Update both together.
 test.each([
   ['alder-park', 'soft hard', 'soft soft medium', 4.0],
-  ['port-sella', 'medium hard', 'soft soft medium', 0.5],
-  ['cinder-flats', 'medium hard', 'soft soft hard', -1.4],
-  ['greywater', 'soft medium', 'soft soft medium', 7.6],
+  ['singapore', 'medium hard', 'soft soft medium', 1.3],
+  ['bahrain', 'medium hard', 'soft hard hard', 0.9],
+  ['spa', 'medium hard', 'soft soft hard', 3.0],
 ])('at %s the best one-stop is %s, and the best two-stop (%s) is %f s slower', (id, oneMix, twoMix, slower) => {
   const { track } = tracks.find(({ track }) => track.id === id)!
   const { one, two } = bestPlans(track)

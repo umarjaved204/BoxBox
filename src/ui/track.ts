@@ -15,7 +15,7 @@ export function chooseTrack(search: string): { track: Track; problem?: string } 
 
 /** What matters for strategy, in one line. */
 export function trackFacts({ laps, pitLoss, wearFactor, rainChance }: Track): string {
-  const wear = wearFactor < 0.9 ? 'low' : wearFactor < 1.3 ? 'medium' : 'high'
+  const wear = wearFactor < 1.3 ? 'medium' : 'high'
   const rain = rainChance < 0.01 ? 'little' : rainChance < 0.02 ? 'some' : 'a lot of'
   return `${laps} laps, ${pitLoss} s per stop, ${wear} tyre wear, ${rain} rain`
 }
