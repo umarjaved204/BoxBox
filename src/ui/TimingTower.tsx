@@ -1,3 +1,4 @@
+import { teamColors } from '../data/drivers'
 import { COMPOUND_PENALTY } from '../engine/step'
 import { needsSecondCompound } from '../engine/tyres'
 import type { CarState, RaceConfig } from '../engine/types'
@@ -13,7 +14,6 @@ interface Props {
 
 export function TimingTower({ config, lap, cars }: Props) {
   const { drivers, playerCar, track } = config
-  const teams = [...new Set(drivers.map((driver) => driver.team))]
 
   function status(car: CarState) {
     if (car.retiredOnLap) return `retired on lap ${car.retiredOnLap}`
@@ -47,7 +47,6 @@ export function TimingTower({ config, lap, cars }: Props) {
               const ahead = cars[index - 1]
               const out = car.retiredOnLap !== undefined
               const leader = cars[0]
-              const hue = (teams.indexOf(driver?.team ?? '') * 360) / teams.length
               return (
                 <tr key={car.id} className={`border-b border-line last:border-0 ${isPlayer ? 'bg-accent/25' : ''}`}>
                   <td className="text-right font-mono">{out ? '-' : index + 1}</td>
@@ -55,7 +54,7 @@ export function TimingTower({ config, lap, cars }: Props) {
                     <span
                       aria-hidden="true"
                       className="mr-2 inline-block h-4 w-1 align-middle"
-                      style={{ backgroundColor: `hsl(${hue} 70% 60%)` }}
+                      style={{ backgroundColor: teamColors[driver?.team ?? ''] }}
                     />
                     {driver?.name}
                     {isPlayer && <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-xs text-white">You</span>}

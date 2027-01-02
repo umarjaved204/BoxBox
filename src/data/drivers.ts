@@ -1,5 +1,19 @@
 import type { Driver } from '../engine/types'
 
+/** Decoration only, because the team name is always shown too. Light enough to see on the dark panels. */
+export const teamColors: Record<string, string> = {
+  Northgate: '#4a6fd4',
+  Solara: '#c3c8cf',
+  Kestrel: '#58e04a',
+  Ironvale: '#2e9e6b',
+  Halcyon: '#ff7ac8',
+  Redfern: '#e8303a',
+  Tidewater: '#27d3c0',
+  Copperline: '#ff8a1f',
+  Bluestone: '#2f9bff',
+  Larkspur: '#a9c4ff',
+}
+
 /** In grid order. All names and teams are fictional. */
 export const drivers: Driver[] = [
   { id: 1, name: 'Milo Varga', team: 'Northgate', pace: 0, wearLimit: 1.2, startCompound: 'soft' },
