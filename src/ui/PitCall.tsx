@@ -6,7 +6,7 @@ import { closeUp, rejoin } from './rejoin'
 import { TyreBadge } from './TyreBadge'
 
 const choices = [
-  { name: 'Stay out', compound: undefined },
+  { name: 'Stay out this lap', compound: undefined },
   { name: 'Soft', compound: 'soft' },
   { name: 'Medium', compound: 'medium' },
   { name: 'Hard', compound: 'hard' },
@@ -55,7 +55,7 @@ export function PitCall({ config, cars, safetyCar, lap, call, onCall }: Props) {
           {choices.map(({ name, compound }) => (
             <label
               key={name}
-              className="relative flex cursor-pointer flex-col items-center justify-center rounded border border-line px-1 py-1.5 text-sm font-semibold has-checked:border-ink has-checked:bg-line has-focus-visible:outline-2"
+              className="relative flex cursor-pointer flex-col items-center justify-center rounded border border-line px-1 py-1.5 text-center text-sm font-semibold has-checked:border-ink has-checked:bg-line has-focus-visible:outline-2"
             >
               <input
                 type="radio"

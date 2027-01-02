@@ -37,6 +37,8 @@ export function App({ search }: { search: string }) {
       onCall={runner.setCall}
       onSafetyCarCall={runner.setSafetyCarCall}
       onRewind={runner.rewind}
+      onPredict={runner.predict}
+      onCancelPrediction={runner.cancelPrediction}
       onNewRace={newRace}
     />
   )
