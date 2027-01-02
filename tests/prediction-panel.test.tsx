@@ -65,6 +65,12 @@ test.each<[string, Decision[]]>([
   expect(html).toContain('Predict finish')
 })
 
+test('a result says how long the runs took', () => {
+  const done = { done: 1000, positionCounts: { 11: counts({ 10: 1000 }) } }
+  expect(show({ ...done, ms: 1290 })).toContain('your car pits like a rival. Simulated in 1.3 s.')
+  expect(show(done)).not.toContain('Simulated in')
+})
+
 test('a small chance of retiring is not shown as 0', () => {
   expect(show({ positionCounts: { 11: counts({ 10: 998 }, 2) } })).toContain('under 1% of runs')
   expect(show({ positionCounts: { 11: counts({ 10: 1000 }) } })).toContain('You retire in 0% of runs')

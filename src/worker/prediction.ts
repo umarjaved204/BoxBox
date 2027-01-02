@@ -9,6 +9,7 @@ export function predict(
   { state, decisions, runs }: ToPredictionWorker,
   post: (message: FromPredictionWorker) => void,
 ): void {
+  const start = performance.now()
   try {
     const { length } = state.cars
     const positionCounts: PositionCounts = {}
@@ -21,7 +22,7 @@ export function predict(
       })
       if (run % PROGRESS_STEP === 0) post({ type: 'progress', done: run })
     }
-    post({ type: 'result', positionCounts })
+    post({ type: 'result', positionCounts, ms: performance.now() - start })
   } catch (error) {
     post({ type: 'error', message: error instanceof Error ? error.message : String(error) })
   }

@@ -397,7 +397,7 @@ test('nothing can be rewound after a crash', () => {
   expect(sent(0)).toBe(before)
 })
 
-const result: FromPredictionWorker = { type: 'result', positionCounts: { 11: [1000] } }
+const result: FromPredictionWorker = { type: 'result', positionCounts: { 11: [1000] }, ms: 1300 }
 
 test('a prediction sends the last lap with the waiting calls, and shows progress and then the result', () => {
   const { runner, prediction } = onGrid()
@@ -410,7 +410,7 @@ test('a prediction sends the last lap with the waiting calls, and shows progress
   prediction(0).say({ type: 'progress', done: 50 })
   expect(runner.view().prediction?.done).toBe(50)
   prediction(0).say(result)
-  expect(runner.view().prediction?.positionCounts).toEqual({ 11: [1000] })
+  expect(runner.view().prediction).toMatchObject({ positionCounts: { 11: [1000] }, ms: 1300 })
   expect(prediction(0).terminate).toHaveBeenCalledOnce()
 })
 

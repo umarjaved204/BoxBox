@@ -31,5 +31,6 @@ export type PositionCounts = Record<CarId, number[]>
 
 export type FromPredictionWorker =
   | { type: 'progress'; done: number }
-  | { type: 'result'; positionCounts: PositionCounts }
+  /** `ms` is how long the runs took, without starting the worker. */
+  | { type: 'result'; positionCounts: PositionCounts; ms: number }
   | { type: 'error'; message: string }
