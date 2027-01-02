@@ -14,6 +14,7 @@ const PURPOSES = {
   frontMove: 10,
   rainEnd: 11,
   trackChange: 12,
+  prediction: 13,
 } as const
 
 /** The car for draws that belong to the whole lap. */
