@@ -12,7 +12,7 @@ Numbers marked * are starting values chosen by hand. Milestone 5.3a checked the 
 
 ## Race rules
 
-- Races on several fictional tracks, where it can rain (see Weather). Each track file sets its own lap count, pace, tyre wear, pit loss and chance of rain. The first track, Alder Park, has 50 laps, and the values below are for that track.
+- Races on several fictional tracks, where it can rain (see Weather). Each track file sets its own lap count, pace, tyre wear, pit loss and chance of rain. The values below are for the first one, Alder Park, which has 50 laps. The others are in the table of tracks.
 - 20 cars in 10 fictional teams. The player controls one car.
 - The grid order is fixed in the config. Each car starts 0.4 s* behind the one ahead.
 - Slicks are soft, medium and hard. Each car must use at least two compounds, or 30 s is added to its time at the finish. Using an intermediate or wet tyre lifts this rule.
@@ -64,6 +64,26 @@ The offsets above are for a dry track. Seconds per lap for a new tyre on each tr
 | Wet* | 8 | 6.5 | 7 |
 
 On the 50-lap first track, a check of tyre time plus green-flag pit cost, with no traffic or noise, puts the best soft/hard, soft/medium and medium/hard one-stops within 2.3 s of each other. The best two-stop is about 4 s slower than the best one-stop. No plan is obviously right, so traffic and safety cars can decide it. `tests/strategy.test.ts` checks these numbers.
+
+### Tracks
+
+| Track | Laps | Base pace | Wear factor | Stop | Behind the safety car | Rain front per lap |
+|---|---|---|---|---|---|---|
+| Alder Park | 50 | 90 s* | 1* | 22 s* | 12 s* | 0.012* |
+| Port Sella | 64 | 76 s* | 0.8* | 25 s* | 14 s* | 0.008* |
+| Cinder Flats | 56 | 84 s* | 1.6* | 19 s* | 10 s* | 0.005* |
+| Greywater | 44 | 104 s* | 1.15* | 23 s* | 12 s* | 0.025* |
+
+The best plans on tyre time and green-flag stops, as above:
+
+| Track | Best one-stop | Best two-stop | Two stops compared with one |
+|---|---|---|---|
+| Alder Park | Soft and hard | Two softs and a medium | 4.0 s slower |
+| Port Sella | Medium and hard | Two softs and a medium | 0.5 s slower |
+| Cinder Flats | Medium and hard | Two softs and a hard | 1.4 s faster |
+| Greywater | Soft and medium | Two softs and a medium | 7.6 s slower |
+
+`tests/strategy.test.ts` checks this table too. Decision 58 has the measurements with rivals and rain.
 
 **Undercut:** new tyres are faster than worn ones, so stopping a lap earlier gains time.
 **Overcut:** staying out wins when the rival rejoins in traffic, when its new hards are slower than your healthy tyres, or when a safety car makes your later stop cheaper.
@@ -295,12 +315,13 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 
 ### Page
 
-`Site` shows the landing page or the race, depending on the address. `App` picks the seed and runs the race, and `PitWall` draws it from the config and the race history.
+`Site` shows the landing page or the race, depending on the address. `App` picks the track and seed and runs the race, and `PitWall` draws it from the config and the race history.
 
-- **Addresses:** `/` is the landing page and `/#race` is the race. An address with `?seed=`, valid or not, goes straight to the race. The worker starts only when the race opens. Leaving the race loses it, so the How it works link in the pit wall opens a new tab.
-- **Landing page:** the hero, the seed 297 example race in the gap chart, and How it works. The example is simulated on the page, and the rules take their numbers from the track and tyre files.
+- **Addresses:** `/` is the landing page and `/#race` is the race. An address with `?seed=` or `?track=`, valid or not, goes straight to the race. The worker starts only when the race opens. Leaving the race loses it, so the How it works link in the pit wall opens a new tab.
+- **Landing page:** the hero, the seed 297 example race at Alder Park in the gap chart, the four tracks with a link to race at each, and How it works. The example is simulated on the page, and the rules take their numbers from the track and tyre files.
 - **Hero:** the picture grows slowly from 3% to 7% larger than its box and moves at most 1% with the mouse, so its edges never show. It stays still on touch and with reduced motion. Below 768 px a tighter crop sits between the text and the buttons.
 - **Seed:** `?seed=42` in the address repeats a race. Without one, each page load picks a random seed. A bad value shows a message and also gets a random seed. The header always shows the seed in use.
+- **Track:** `?track=port-sella` picks a track by its id. Without one, the race is at Alder Park, so older links keep their track. An unknown one shows a message and uses Alder Park. `src/data/tracks.ts` lists the tracks, and `track.ts` reads the address and describes a track in one line.
 - **Timing tower:** gaps are calculated from `totalTime`. Team colours follow the order of teams in the config and are decoration only, because the team name is in the row too.
 - **Finish:** the page shows the player's position, and the tower marks every car that took the 30 s penalty.
 - **Errors:** worker errors appear above the tower. After a crash the last lap stays on screen, and only New race works.
@@ -317,7 +338,7 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Prediction:** Predict finish uses the last completed lap and the calls waiting for the next one. Laps can keep playing, and its progress never delays them. The result names its lap and call, and says that the car pits like a rival after that lap. Predicting again replaces it, and a rewind or new race clears it. No prediction can start after the finish or once the player's car is out.
 - **Finish chart:** `FinishChart.tsx` shows the share of runs that end in each position, with retirements apart. Predicting another call from the same lap keeps the last result as an outline over the bars, and running another lap removes it. Cancelling the second prediction goes back to the first. `finishSummary.ts` works out the figures and when two calls are too close to separate (decision 55). Two closed sections hold the same numbers as a table and the whole field in order of average finish. Below 768 px the chart is in the Chart tab, and the result in words is in both tabs.
 - **Gap chart:** `gaps.ts` works out each car's gap to the leader from the race history. The scale fits the player and the chosen rival, so other cars can run off the bottom. Laps behind the safety car are shaded. A blue strip along the bottom marks damp laps, and a brighter one wet laps. The table names the track for each lap. Neither car is told apart by colour alone: the player's line is thick and solid, the rival's is dashed, and both lines and their pit stops are labelled with a name. The Before label moves up or down to keep clear of the other two.
-- **New race:** a typed seed goes into the address, and an empty one removes `?seed=` from it.
+- **New race:** picks a track, starting on the current one, and a seed. A typed seed goes into the address, and an empty one removes `?seed=` from it. The track goes in too, except Alder Park.
 - **Narrow screens:** the race controls stick to the top, because the pit call sticks to the bottom. Below 768 px, Tower and Chart are tabs. From 768 px the chart is under the tower, and from 1280 px it is beside it, with the pit call below the chart. Below 640 px the tower hides last lap and stops.
 
 ### Prediction messages
@@ -367,7 +388,7 @@ One Cloudflare Worker serves the site and the API, with a D1 database. Guests ca
 src/engine/          types, rng, tyres, laptime, traffic, rivals, safetycar, weather, step, replay, predict
 src/worker/          messages, race worker, prediction worker
 src/ui/              components, charts, state
-src/data/            one JSON per track, tyres as JSON, drivers as TypeScript
+src/data/            one JSON per track and a list of them, tyres as JSON, drivers as TypeScript
 server/              auth, saves, leaderboard, D1 migrations (Stage 6)
 scripts/calibrate/   offline tyre fitting from OpenF1 data
 tests/               unit, property, e2e
