@@ -188,7 +188,7 @@ The choices are radio buttons, not toggle buttons, so Space still plays or pause
 There are only two screens. A hash works with Back and reload, and needs no router package or server rule. Links with `?seed=` skip the landing page, so shared races still open directly.
 
 ## 38. The landing page shows a car and a real race
-The car in the hero is fictional, with no logos or lettering. The chart below it is a real simulated race, seed 9 since 4.1 (decision 41), where boxing on lap 16 undercuts Haddix and lap 17 is too late. `tests/undercut.test.ts` checks both, so a change to the engine cannot quietly make the text wrong.
+The car in the hero is fictional, with no logos or lettering. The chart below it is a real simulated race, seed 297 since 4.4b (decision 49), where boxing on lap 16 undercuts Haddix and lap 17 is too late. `tests/undercut.test.ts` checks both, so a change to the engine cannot quietly make the text wrong.
 
 The page does not mention leaderboards, rewind or other tracks until they exist.
 
@@ -248,9 +248,44 @@ The first measure was dropped. In 505 races, mostly missed fronts, all six plans
 
 These figures come from the prototype. The finished engine gives 64% and 50% on the same seeds.
 
-Check this again when 4.4b turns rain on, and in Stage 5 for each new track.
+Checked again in 4.4b with rain on: still 64% and 50%. Check it in Stage 5 for each new track.
 
-## 47. Open: a rival can undo its stop for rain
-Settle this in 4.4b, before rain is turned on. The boldest rivals fit intermediates one lap before the rain is expected. If the front then stands still, the track is still dry, so they go straight back to slicks on the next lap. This happens in 21% of races with a front, to about 6 cars each time.
+## 47. A rival can undo its stop for rain
+Settled in 4.4b: the rule stays as it is. The boldest rivals fit intermediates one lap before the rain is expected. If the front then stands still, the track is still dry, so they go straight back to slicks on the next lap. This happens in 21% of races with a front, to about 6 cars each time.
 
-Making them wait while rain is 3 laps away or less stops it. But a player who copies the rival rules is then best or tied in 58% of the races where the plans differ, instead of 50%. So it was left out of 4.4a.
+Three changes were measured on the 4,000 seeds of decision 46. Each one stops it. The limit was that copying the rival rules may be best or tied in at most 52% of the races where the plans differ.
+
+| Rule | Copying the rivals | Best plan |
+|---|---|---|
+| As it is | 50% | 50%, copying the rivals |
+| Keep rain tyres while rain is 1 lap away | 58% | 58%, copying the rivals |
+| Keep rain tyres while rain is 3 laps away or less | 58% | 58%, copying the rivals |
+| Never stop before the rain | 37% | 46%, intermediates one lap before the rain |
+
+The first two changes are over the limit. The last is within it, but no rival would then act on a forecast, and the player would have the early stop to themselves. It was not part of the approved plan, so it was left out.
+
+## 48. The forecast shows the chance of rain before the finish
+This updates decision 43, whose table leaves the finish aside. A front 3 laps away with 4 laps to go is much less likely to matter, so the page counts only rain that can still fall in the race. If a front cannot arrive in time, it says that rain is expected after the finish.
+
+Checked on 100,000 seeds of Alder Park. In the first part of the table, the front has at least 8 laps to spare:
+
+| Forecast | Shown | Rain came |
+|---|---|---|
+| 1 lap away | 95% | 94.6% |
+| 2 laps | 90% | 89.8% |
+| 3 laps | 85% | 85.0% |
+| 4 laps | 80% | 80.8% |
+| 5 laps | 76% | 76.5% |
+| 6 laps | 72% | 72.3% |
+| 7 laps | 68% | 68.7% |
+| 8 laps | 65% | 65.6% |
+| Near the finish, 0 to 19% | 13.9% | 13.1% |
+| Near the finish, 20 to 39% | 30.7% | 29.8% |
+| Near the finish, 40 to 59% | 49.9% | 50.3% |
+| Near the finish, 60 to 79% | 71.0% | 71.6% |
+| Near the finish, 80 to 99% | 88.3% | 88.3% |
+
+Rain was never earlier than forecast. `tests/weather.test.ts` repeats the check on fewer seeds.
+
+## 49. The example race is seed 297 (updates 41)
+With rain on, seed 9 gets rain on lap 12. In seed 297, boxing on lap 16 beats Haddix, lap 17 is too late, and the race has no rain, forecast, safety car or retirement. `tests/undercut.test.ts` checks all of it. Links with `?seed=` from before 4.4b can now give different races.
