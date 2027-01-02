@@ -345,3 +345,29 @@ Stops and lapping are from 500 races, and the rain rows from 4,000 seeds, with t
 Rivals keep the same fixed ages everywhere: 14 laps to cover a stop and 10 for a cheap one (decision 28). Their stops still follow the wear on each track, so no track needs its own rule.
 
 Lapping is most common at Port Sella in the rain. It is 3% of all cars there, rain included, or about three or four cars each time. That was accepted.
+
+## 59. Three real circuits replace the made-up ones (replaces 58, updates 1)
+Built in 5.4b. Singapore, Bahrain and Spa replace Port Sella, Cinder Flats and Greywater, because people recognise them. Alder Park stays, so the example race and older links still work. Links to the three removed tracks show a message and open Alder Park.
+
+Only plain place names are used: no logos, track maps, series names or sponsor names. Teams and drivers stay fictional. That lowers the trademark risk, but this is not legal advice.
+
+**Measured** from OpenF1, 2023 to 2025: lap time, stop cost and tyre wear. Each is the middle value of the dry races, with two exceptions. Singapore's stop cost is from 2025 only, because it fell from about 29 s to 23.5 s that year. Spa had one dry race, 2024, so its values are the least certain. `scripts/calibrate/README.md` has every race.
+
+**Chosen by hand:** the chance of rain, because three seasons are too few to measure it, and the cost of a stop behind the safety car.
+
+Balance, measured as in decision 58:
+
+| | Singapore | Bahrain | Spa |
+|---|---|---|---|
+| Typical first stop, soft / medium / hard starters | 14 / 18 / 24 | 8 / 13 / 19 | 9 / 14 / 20 |
+| Cars that stop twice or more in the dry | 80% | 100% | 48% |
+| Dry races where a car is lapped | 0% | 0% | 0% |
+| Races where a car is lapped, rain included | 9% | 2% | 1% |
+| Races with a rain front | 53% | 16% | 68% |
+| Races with rain | 39% | 11% | 48% |
+| Best rain plan, where plans differ | 52% | 47% | 53% |
+
+The cost is less contrast: medium and hard is the best one-stop at all three. At Bahrain every rival stops twice, although one stop is 0.9 s faster on paper. Passing is equally easy on every track, so Singapore does not feel as tight as the real one.
+
+## 60. Team colours are set by hand
+Built in 5.4b. They replace evenly spaced colours, and are in the style of a modern grid: one plain colour per team, with no liveries or logos. Each one has at least 3:1 contrast with the panel, and the team name is always shown, so colour is never the only sign.

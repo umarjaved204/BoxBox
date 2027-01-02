@@ -12,7 +12,7 @@ Numbers marked * are starting values chosen by hand. Milestone 5.3a checked the 
 
 ## Race rules
 
-- Races on several fictional tracks, where it can rain (see Weather). Each track file sets its own lap count, pace, tyre wear, pit loss and chance of rain. The values below are for the first one, Alder Park, which has 50 laps. The others are in the table of tracks.
+- Races on one fictional track and three real circuits, where it can rain (see Weather). Each track file sets its own lap count, pace, tyre wear, pit loss and chance of rain. The values below are for the first one, Alder Park, which has 50 laps. The others are in the table of tracks.
 - 20 cars in 10 fictional teams. The player controls one car.
 - The grid order is fixed in the config. Each car starts 0.4 s* behind the one ahead.
 - Slicks are soft, medium and hard. Each car must use at least two compounds, or 30 s is added to its time at the finish. Using an intermediate or wet tyre lifts this rule.
@@ -70,20 +70,22 @@ On the 50-lap first track, a check of tyre time plus green-flag pit cost, with n
 | Track | Laps | Base pace | Wear factor | Stop | Behind the safety car | Rain front per lap |
 |---|---|---|---|---|---|---|
 | Alder Park | 50 | 90 s* | 1* | 22 s* | 12 s* | 0.012* |
-| Port Sella | 64 | 76 s* | 0.8* | 25 s* | 14 s* | 0.008* |
-| Cinder Flats | 56 | 84 s* | 1.6* | 19 s* | 10 s* | 0.005* |
-| Greywater | 44 | 104 s* | 1.15* | 23 s* | 12 s* | 0.025* |
+| Singapore | 62 | 95 s | 1.1 | 23.5 s | 13 s* | 0.012* |
+| Bahrain | 57 | 96 s | 2 | 25 s | 13 s* | 0.003* |
+| Spa | 44 | 106 s | 1.8 | 19 s | 10 s* | 0.025* |
+
+Alder Park is fictional. The values without a * were measured from [OpenF1](https://openf1.org/) data and rounded, by `scripts/calibrate/circuits.py`. That data is under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which applies to the data, not to the code. The wear factor compares the real wear with the game's tyre values.
 
 The best plans on tyre time and green-flag stops, as above:
 
 | Track | Best one-stop | Best two-stop | Two stops compared with one |
 |---|---|---|---|
 | Alder Park | Soft and hard | Two softs and a medium | 4.0 s slower |
-| Port Sella | Medium and hard | Two softs and a medium | 0.5 s slower |
-| Cinder Flats | Medium and hard | Two softs and a hard | 1.4 s faster |
-| Greywater | Soft and medium | Two softs and a medium | 7.6 s slower |
+| Singapore | Medium and hard | Two softs and a medium | 1.3 s slower |
+| Bahrain | Medium and hard | A soft and two hards | 0.9 s slower |
+| Spa | Medium and hard | Two softs and a hard | 3.0 s slower |
 
-`tests/strategy.test.ts` checks this table too. Decision 58 has the measurements with rivals and rain.
+`tests/strategy.test.ts` checks this table too. Decision 59 has the measurements with rivals and rain.
 
 **Undercut:** new tyres are faster than worn ones, so stopping a lap earlier gains time.
 **Overcut:** staying out wins when the rival rejoins in traffic, when its new hards are slower than your healthy tyres, or when a safety car makes your later stop cheaper.
@@ -321,8 +323,8 @@ The page side is in `src/ui/raceState.ts`, as pure functions, `raceRunner.ts` ow
 - **Landing page:** the hero, the seed 297 example race at Alder Park in the gap chart, the four tracks with a link to race at each, and How it works. The example is simulated on the page, and the rules take their numbers from the track and tyre files.
 - **Hero:** the picture grows slowly from 3% to 7% larger than its box and moves at most 1% with the mouse, so its edges never show. It stays still on touch and with reduced motion. Below 768 px a tighter crop sits between the text and the buttons.
 - **Seed:** `?seed=42` in the address repeats a race. Without one, each page load picks a random seed. A bad value shows a message and also gets a random seed. The header always shows the seed in use.
-- **Track:** `?track=port-sella` picks a track by its id. Without one, the race is at Alder Park, so older links keep their track. An unknown one shows a message and uses Alder Park. `src/data/tracks.ts` lists the tracks, and `track.ts` reads the address and describes a track in one line.
-- **Timing tower:** gaps are calculated from `totalTime`. Team colours follow the order of teams in the config and are decoration only, because the team name is in the row too.
+- **Track:** `?track=singapore` picks a track by its id. Without one, the race is at Alder Park, so older links keep their track. An unknown one shows a message and uses Alder Park. `src/data/tracks.ts` lists the tracks, and `track.ts` reads the address and describes a track in one line.
+- **Timing tower:** gaps are calculated from `totalTime`. Team colours are in `src/data/drivers.ts` and are decoration only, because the team name is in the row too.
 - **Finish:** the page shows the player's position, and the tower marks every car that took the 30 s penalty.
 - **Errors:** worker errors appear above the tower. After a crash the last lap stays on screen, and only New race works.
 - **Play:** the timer for the next lap starts when the last reply arrives, so laps never pile up. Playing stops at the finish, on an error and when the New race dialog opens.
