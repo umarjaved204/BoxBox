@@ -5,6 +5,7 @@ import { raceConfig } from './App'
 import { GapChart } from './GapChart'
 import { Hero } from './Hero'
 import { primaryLink, secondaryLink } from './links'
+import { PREDICTION_RUNS } from './raceRunner'
 import { TyreBadge } from './TyreBadge'
 
 /** In this race, boxing on lap 16 undercuts Haddix and lap 17 is too late (tests/undercut.test.ts). */
@@ -115,6 +116,12 @@ export function Landing() {
             <Topic title="Compare">
               After a rewind, your earlier run stays on the gap chart as a dotted line. A table shows both runs on the
               same lap: position, race time and stops.
+            </Topic>
+            <Topic title="Predictions">
+              Predict finish plays the rest of the race {PREDICTION_RUNS.toLocaleString('en')} times with your call for
+              the next lap, and shows where you finish. After that lap, your car pits like a rival, so a good plan of
+              your own can beat it. Predict another call from the same lap to compare the two. It never knows what will
+              really happen.
             </Topic>
             <Topic title="Seeds">
               The seed sets the luck in a race. The same seed and the same calls always give the same result, so you can
