@@ -198,6 +198,7 @@ export function PitWall({
                   history={race.history}
                   rival={rival}
                   onRival={setRival}
+                  compare={race.kept && { before: race.kept, calls: race.calls }}
                   rewind={
                     hasCrashed(race)
                       ? undefined

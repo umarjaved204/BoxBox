@@ -1,7 +1,8 @@
 import { useState, type PointerEvent } from 'react'
 import type { CarId, Decision, RaceConfig } from '../engine/types'
-import { gapScale, gapsToLeader, lapSummary } from './gaps'
-import type { RaceView } from './raceState'
+import { Compare } from './Compare'
+import { freeSpot, LABEL, gapScale, gapsToLeader, lapSummary } from './gaps'
+import type { RaceView, Run } from './raceState'
 import { Rewind } from './Rewind'
 
 interface Props {
@@ -10,11 +11,13 @@ interface Props {
   history: RaceView['history']
   rival: CarId
   onRival: (rival: CarId) => void
+  /** The run that was rewound and the calls of this one. Left out when there is nothing to compare. */
+  compare?: { before: Run; calls: Decision[] }
   /** Left out when this race cannot be rewound. */
   rewind?: { calls: Decision[]; onRewind: (lap: number) => void }
 }
 
-export function GapChart({ config, history, rival, onRival, rewind }: Props) {
+export function GapChart({ config, history, rival, onRival, compare, rewind }: Props) {
   const { track, drivers, playerCar } = config
   const last = history.length - 1
   const [hovered, setHovered] = useState<number>()
@@ -22,6 +25,8 @@ export function GapChart({ config, history, rival, onRival, rewind }: Props) {
   const lap = Math.min(hovered ?? picked ?? last, last)
 
   const gaps = gapsToLeader(history)
+  /** The player's gaps in the run that was rewound. */
+  const before = compare && gapsToLeader(compare.before.history).get(playerCar)
   const gap = (id: CarId, lap: number) => gaps.get(id)?.[lap]
   /** The last lap the car completed, where its line ends. */
   const end = (id: CarId) => (gaps.get(id)?.length ?? 1) - 1
@@ -32,21 +37,31 @@ export function GapChart({ config, history, rival, onRival, rewind }: Props) {
     { id: rival, name: rivalName },
   ]
 
-  const { max, ticks } = gapScale(Math.max(...pair.flatMap(({ id }) => gaps.get(id) ?? [])))
+  const { max, ticks } = gapScale(Math.max(...pair.flatMap(({ id }) => gaps.get(id) ?? []), ...(before ?? [])))
   // The plot is stretched to fit, so lines use laps and seconds, and text sits on top in HTML.
   const top = -max * 0.03 // Room for a thick line at a gap of 0.
   const left = (lap: number) => `${(lap / track.laps) * 100}%`
-  const down = (gap = 0) => `${((gap - top) / (max - top)) * 100}%`
-  const points = (id: CarId) => gaps.get(id)?.map((gap, lap) => `${lap},${gap}`).join(' ')
+  const percent = (gap = 0) => ((gap - top) / (max - top)) * 100
+  const down = (gap?: number) => `${percent(gap)}%`
+  const points = (list?: number[]) => list?.map((gap, lap) => `${lap},${gap}`).join(' ')
 
   const safetyCarLaps = history.slice(0, -1).filter(({ safetyCar }) => safetyCar).map(({ lap }) => lap + 1)
   const summary = lapSummary(lap, gap(playerCar, lap), gap(rival, lap), rivalName)
   const shared = Math.min(end(playerCar), end(rival))
   const playerAhead = (gap(playerCar, shared) ?? 0) <= (gap(rival, shared) ?? 0)
 
+  // A label above its line starts one label higher.
+  const labelTops = pair.map(({ id }) => percent(gap(id, end(id))) - ((id === playerCar) === playerAhead ? LABEL : 0))
+
   function lapAt(event: PointerEvent<HTMLDivElement>) {
     const { left, width } = event.currentTarget.getBoundingClientRect()
     return Math.min(last, Math.max(0, Math.round(((event.clientX - left) / width) * track.laps)))
+  }
+
+  function beforeText(lap: number) {
+    if (!compare?.before.history[lap]) return '-' // That run never got this far.
+    const gap = before?.[lap]
+    return gap === undefined ? 'Out' : `+${gap.toFixed(3)}`
   }
 
   /** The latest lap is not a pick, so the chart goes on following the race. */
@@ -112,21 +127,32 @@ export function GapChart({ config, history, rival, onRival, rewind }: Props) {
               .map(({ id }) => (
                 <polyline
                   key={id}
-                  points={points(id)}
+                  points={points(gaps.get(id))}
                   className="stroke-muted/35"
                   strokeWidth={1}
                   vectorEffect="non-scaling-stroke"
                 />
               ))}
+            {/* Round dots, so it cannot be taken for the dashes of the rival. */}
+            {before && (
+              <polyline
+                points={points(before)}
+                className="stroke-before"
+                strokeWidth={4}
+                strokeDasharray="0.1 8"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
             <polyline
-              points={points(rival)}
+              points={points(gaps.get(rival))}
               className="stroke-ink"
               strokeWidth={2}
               strokeDasharray="6 4"
               vectorEffect="non-scaling-stroke"
             />
             <polyline
-              points={points(playerCar)}
+              points={points(gaps.get(playerCar))}
               className="stroke-alert"
               strokeWidth={4}
               strokeLinejoin="round"
@@ -164,6 +190,14 @@ export function GapChart({ config, history, rival, onRival, rewind }: Props) {
               </div>
             )
           })}
+          {before && (
+            <span
+              className="absolute ml-1.5 rounded bg-page/85 font-semibold whitespace-nowrap text-before"
+              style={{ left: left(before.length - 1), top: `${freeSpot(percent(before.at(-1)), labelTops)}%` }}
+            >
+              Before
+            </span>
+          )}
         </div>
         <div aria-hidden="true" className="relative mt-1 h-4 font-mono text-muted">
           {Array.from({ length: Math.floor(track.laps / 10) + 1 }, (_, index) => index * 10).map((lap) => (
@@ -185,6 +219,7 @@ export function GapChart({ config, history, rival, onRival, rewind }: Props) {
       </div>
 
       <p className="text-sm">{summary}</p>
+      {compare && <Compare config={config} before={compare.before} now={{ history, calls: compare.calls }} lap={lap} />}
       {rewind && (
         <Rewind
           lap={picked !== undefined && picked < last ? picked : undefined}
@@ -196,7 +231,7 @@ export function GapChart({ config, history, rival, onRival, rewind }: Props) {
         />
       )}
       <p className="mt-1 text-xs text-muted">
-        Thick line: you. Dashed line: {rivalName}. Thin lines: other cars, which can run off the bottom. When the leader
+        Thick line: you. Dashed line: {rivalName}. {before && 'Dotted line: you, before the rewind. '}Thin lines: other cars, which can run off the bottom. When the leader
         pits, every gap jumps.{safetyCarLaps.length > 0 && ' Yellow laps are behind the safety car.'}
       </p>
       <details className="mt-2 text-sm">
@@ -212,6 +247,7 @@ export function GapChart({ config, history, rival, onRival, rewind }: Props) {
                     {name}
                   </th>
                 ))}
+                {compare && <th scope="col">Before</th>}
               </tr>
             </thead>
             <tbody>
@@ -224,6 +260,7 @@ export function GapChart({ config, history, rival, onRival, rewind }: Props) {
                       {gap(id, lap) === undefined ? 'Out' : `+${gap(id, lap)?.toFixed(3)}`}
                     </td>
                   ))}
+                  {compare && <td>{beforeText(lap)}</td>}
                 </tr>
               ))}
             </tbody>
