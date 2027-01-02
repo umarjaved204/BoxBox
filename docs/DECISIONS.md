@@ -211,7 +211,9 @@ Closing a gap of more than about 57 s by 70% in one lap needs a lap faster than 
 With the 4.1 rules, seed 1 has a safety car on laps 14 to 19, so its undercut no longer works. In seed 9, boxing on lap 16 still beats Haddix, lap 17 is still too late, and the race has no safety car or retirement. Links with `?seed=` from before 4.1 now give different races.
 
 ## 42. Comparing runs needs no worker message
-Planned for 4.3. The page already holds every lap of the run that is rewound, so it can keep that run and show it next to the new one. This replaces the planned `compare` message, which would have replayed two logs.
+Built in 4.3. The page already holds every lap of the run that is rewound, so it can keep that run and show it next to the new one. This replaces the planned `compare` message, which would have replayed two logs.
+
+Only one run is kept. A rewind replaces it if the run being left got at least as far, so a short second try does not push out a finished race. Choosing or naming runs was left out to keep the page simple.
 
 ## 43. The forecast is a rain front
 Planned for 4.4. A forecast made from the real future would leak it. Instead, a front appears with an estimate of when it arrives, and later draws decide whether it is late or misses. The state holds only what everyone can see now.

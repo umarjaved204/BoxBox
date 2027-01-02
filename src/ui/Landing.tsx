@@ -104,6 +104,10 @@ export function Landing() {
               removed, and the luck stays the same: the same cars retire on the same laps. Rivals can answer your new
               calls differently.
             </Topic>
+            <Topic title="Compare">
+              After a rewind, your earlier run stays on the gap chart as a dotted line. A table shows both runs on the
+              same lap: position, race time and stops.
+            </Topic>
             <Topic title="Seeds">
               The seed sets the luck in a race. The same seed and the same calls always give the same result, so you can
               replay a race and change one decision. Add <code className="font-mono text-ink">?seed=42</code> to the
