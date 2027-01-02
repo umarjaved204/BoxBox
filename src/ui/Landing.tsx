@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { defaultTrack, tracks } from '../data/tracks'
 import { COMPOUND_PENALTY, createRace, step } from '../engine/step'
 import type { Compound } from '../engine/types'
 import { raceConfig } from './App'
@@ -6,11 +7,14 @@ import { GapChart } from './GapChart'
 import { Hero } from './Hero'
 import { primaryLink, secondaryLink } from './links'
 import { PREDICTION_RUNS } from './raceRunner'
+import { trackFacts } from './track'
 import { TyreBadge } from './TyreBadge'
 
 /** In this race, boxing on lap 16 undercuts Haddix and lap 17 is too late (tests/undercut.test.ts). */
-const example = { config: raceConfig(297), rival: 10, lap: 16 }
+const example = { config: raceConfig(297, defaultTrack), rival: 10, lap: 16 }
 const { track, tyres, drivers } = example.config
+
+const lapCounts = tracks.map(({ track }) => track.laps)
 
 const compounds: { compound: Compound; name: string; use: string }[] = [
   { compound: 'soft', name: 'Soft', use: 'Fastest when new, but wears out first.' },
@@ -45,7 +49,7 @@ export function Landing() {
             One lap decides it
           </h2>
           <p className="max-w-prose text-muted">
-            This is a full race from the simulator, seed {example.config.seed}. You start just behind Noor Haddix and
+            This is a full race from the simulator, at {track.name} with seed {example.config.seed}. You start just behind Noor Haddix and
             box on lap {example.lap}. Haddix stops a lap later and comes out behind you. Move along the chart to read
             any lap.
           </p>
@@ -59,18 +63,38 @@ export function Landing() {
           </a>
         </section>
 
+        <section aria-labelledby="tracks-title" className="space-y-4">
+          <h2 id="tracks-title" className="font-display text-4xl uppercase">
+            Pick a track
+          </h2>
+          <p className="max-w-prose text-muted">The plan that wins at one track loses at another.</p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {tracks.map(({ track, about }) => (
+              <li key={track.id} className="flex flex-col items-start rounded-lg border border-line bg-panel p-4">
+                <h3 className="text-lg font-semibold">{track.name}</h3>
+                <p className="mt-1">{about}</p>
+                <p className="mt-1 mb-3 text-sm text-muted">{trackFacts(track)}</p>
+                <a href={`/?track=${track.id}#race`} className="mt-auto underline underline-offset-4">
+                  Race at {track.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-6 space-y-6">
           <h2 id="how-title" className="font-display text-4xl uppercase">
             How it works
           </h2>
           <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
             <Topic title="Your job">
-              You run one car in a {drivers.length}-car race over {track.laps} laps. The car drives itself. You decide
-              when it stops and which tyres it gets, and try to finish as high as you can.
+              You run one car in a {drivers.length}-car race over {Math.min(...lapCounts)} to {Math.max(...lapCounts)} laps, depending on
+              the track. The car drives itself. You decide when it stops and which tyres it gets, and try to finish as
+              high as you can.
             </Topic>
             <Topic title="Making a stop">
               Pick a tyre and the car boxes at the end of the next lap. You can change your mind until that lap starts.
-              A stop costs {track.pitLoss} s, and there are no stops on the final lap.
+              A stop costs {track.pitLoss} s at {track.name}, and there are no stops on the final lap.
             </Topic>
             <Topic title="Two compounds">
               Use at least two different compounds, or {COMPOUND_PENALTY} s is added to your time at the finish.
@@ -82,7 +106,7 @@ export function Landing() {
             </Topic>
             <Topic title="Safety car">
               A retirement or an incident can bring out the safety car from the next lap. Nobody can pass, and a stop
-              costs {track.safetyCarPitLoss} s instead of {track.pitLoss} s. Gaps hold on its first lap, then close up,
+              costs {track.safetyCarPitLoss} s instead of {track.pitLoss} s at {track.name}. Gaps hold on its first lap, then close up,
               so stop early. You can also call one yourself and see what it does to the race.
             </Topic>
             <Topic title="Rain">
@@ -126,7 +150,8 @@ export function Landing() {
             <Topic title="Seeds">
               The seed sets the luck in a race. The same seed and the same calls always give the same result, so you can
               replay a race and change one decision. Add <code className="font-mono text-ink">?seed=42</code> to the
-              address to share one.
+              address to share one. The address also holds the track, such as{' '}
+              <code className="font-mono text-ink">?track=greywater&seed=42</code>.
             </Topic>
             <Topic title="Keys">
               Space plays or pauses. S, M, H, I and W call a stop for soft, medium, hard, intermediate or wet, and so

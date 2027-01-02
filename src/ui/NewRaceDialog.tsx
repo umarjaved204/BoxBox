@@ -1,18 +1,25 @@
 import { useRef, useState, type SubmitEvent } from 'react'
+import { tracks } from '../data/tracks'
+import type { Track } from '../engine/types'
 import { parseSeed, SEED_RULE } from './seed'
+import { trackFacts } from './track'
 
 interface Props {
+  /** The track of the race on screen, which the choice starts on. */
+  current: Track
   onOpen: () => void
   /** Without a seed, the race gets a random one. */
-  onStart: (seed?: number) => void
+  onStart: (track: Track, seed?: number) => void
 }
 
-export function NewRaceDialog({ onOpen, onStart }: Props) {
+export function NewRaceDialog({ current, onOpen, onStart }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [track, setTrack] = useState(current)
   const [text, setText] = useState('')
   const [invalid, setInvalid] = useState(false)
 
   function open() {
+    setTrack(current)
     setText('')
     setInvalid(false)
     onOpen()
@@ -28,7 +35,7 @@ export function NewRaceDialog({ onOpen, onStart }: Props) {
       return
     }
     dialog.current?.close()
-    onStart(seed)
+    onStart(track, seed)
   }
 
   return (
@@ -39,13 +46,34 @@ export function NewRaceDialog({ onOpen, onStart }: Props) {
       <dialog
         ref={dialog}
         aria-labelledby="new-race-title"
-        className="m-auto w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-panel p-4 text-ink backdrop:bg-black/70"
+        className="m-auto w-96 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-panel p-4 text-ink backdrop:bg-black/70"
       >
         <form onSubmit={submit} className="space-y-4">
           <h2 id="new-race-title" className="font-display text-xl uppercase">
             New race
           </h2>
           <p className="text-sm text-muted">This ends the current race, and you will lose it.</p>
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-sm">Track</legend>
+            {tracks.map((option) => (
+              <label
+                key={option.track.id}
+                className="flex cursor-pointer items-start gap-3 rounded border border-line px-3 py-2 has-checked:border-ink has-checked:bg-line has-focus-visible:outline-2"
+              >
+                <input
+                  type="radio"
+                  name="track"
+                  className="mt-1 accent-accent outline-none"
+                  checked={option.track.id === track.id}
+                  onChange={() => setTrack(option.track)}
+                />
+                <span>
+                  <span className="block font-semibold">{option.track.name}</span>
+                  <span className="block text-sm text-muted">{trackFacts(option.track)}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
           <div>
             <label htmlFor="new-race-seed" className="text-sm">
               Seed (leave empty for a random one)

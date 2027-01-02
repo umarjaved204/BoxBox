@@ -2,12 +2,13 @@
 
 An unofficial race strategy sandbox that runs in the browser. You run one car in a 20-car race and choose when to pit and which tyres to fit. You can rewind to any lap, try another call and compare the two runs.
 
-**Work in progress.** You can play a full race today. More tracks are next.
+**Work in progress.** You can play a full race today. A speed benchmark is next.
 
 ## What works now
 
-- A landing page with an example race and the rules
-- A 50-lap race on a fictional track, with tyre wear, fuel, traffic, overtaking and rivals that choose their own pit stops
+- A landing page with an example race, the tracks and the rules
+- Four fictional tracks, from 44 to 64 laps, that need different strategies
+- Races with tyre wear, fuel, traffic, overtaking and rivals that choose their own pit stops
 - Rain, with a forecast that can be late or miss, and a track that turns damp or wet
 - Pit calls for soft, medium, hard, intermediate or wet tyres, with a rough estimate of where you would rejoin
 - A gap chart that compares you with one rival, lap by lap
@@ -17,14 +18,13 @@ An unofficial race strategy sandbox that runs in the browser. You run one car in
 - Rewind to any lap, during the race or after it, and make a different call
 - Finishing predictions: 1,000 simulated races from the current lap, run in the background, with a chart that compares two calls
 - A side-by-side comparison of the run you rewound and the new one, on the chart and in a table
-- Repeatable races: add `?seed=42` to the address to run the same race again
+- Repeatable races: add `?seed=42` to the address to run the same race again, and `?track=greywater` to pick the track
 - Keyboard shortcuts: Space plays or pauses, S, M, H, I and W call a stop, and Esc cancels it
 - A layout for phones and desktops
 
 ## Planned
 
-1. More tracks
-2. Accounts, cloud saves and leaderboards
+1. Accounts, cloud saves and leaderboards
 
 [docs/PROGRESS.md](docs/PROGRESS.md) has the full list.
 

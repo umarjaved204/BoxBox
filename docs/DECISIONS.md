@@ -92,7 +92,7 @@ The current `typescript-eslint` (8.79.0) accepts only TypeScript versions below 
 ## 20. Lapped cars do not cause traffic
 Traffic compares total race times, so a car only meets the cars next to it in the running order. A lapped car never holds up the leader, and there are no blue flags. Modelling it would need positions around the lap, which a lap-by-lap engine does not have.
 
-This is a known limitation. In a prototype with a 90 s base lap, the gap from first to last reached 73 s over 50 laps and 108 s over 78 laps, so lapping would matter mainly in long races. Revisit it if the longer tracks in 5.3 look wrong.
+This is a known limitation. In a prototype with a 90 s base lap, the gap from first to last reached 73 s over 50 laps and 108 s over 78 laps, so lapping would matter mainly in long races. Decision 58 has the figures for the tracks added in 5.4.
 
 ## 21. The engine may use only three Math functions (settles 17)
 `Math.min`, `Math.max` and `Math.imul` give the same result in every JavaScript engine. Lint bans the rest, and `**`, in `src/engine`.
@@ -250,6 +250,8 @@ These figures come from the prototype. The finished engine gives 64% and 50% on 
 
 Checked again in 4.4b with rain on: still 64% and 50%. Check it in Stage 5 for each new track.
 
+Run again in 5.4, the same script gives 53% for the best plan at Alder Park, which is intermediates one lap before the rain. Copying the rivals is at 50%. Decision 58 compares the tracks with these figures.
+
 ## 47. A rival can undo its stop for rain
 Settled in 4.4b: the rule stays as it is. The boldest rivals fit intermediates one lap before the rain is expected. If the front then stands still, the track is still dry, so they go straight back to slicks on the next lap. This happens in 21% of races with a front, to about 6 cars each time.
 
@@ -321,3 +323,25 @@ OpenF1 lists stints one or two laps early in some races. Its pit-out laps were r
 The result of 5.3a. None of the five fitted values passed the rule written down before the fit (`scripts/calibrate/RULE.md`). The soft wear and both offsets are too uncertain. Medium and hard wear are precise enough, but the data cannot tell which of them is higher. On the 2025 races, today's values had a slightly smaller error than the fitted ones.
 
 So 5.3b has nothing to put in and is skipped. Races, seeds and balance stay as they are. The cliffs were never going to be replaced, because long stints mostly come from tyres that were doing well. `scripts/calibrate/README.md` has the numbers and limits.
+
+## 58. Three more tracks, each with its own best plan
+Built in 5.4. Port Sella and Greywater changed from their drafts:
+
+- **Port Sella** went from 70 laps of 72 s to 64 laps of 76 s, with more wear (0.8 instead of 0.6). In the draft, cars were lapped in 42% of dry races, and lapped cars do not cause traffic (decision 20).
+- **Greywater** went from 40 laps to 44, with a slower stop (23 s instead of 20 s) and a little less rain. In the draft, fitting intermediates one lap before the rain was best in 58% of the races where plans differ.
+
+Stops and lapping are from 500 races, and the rain rows from 4,000 seeds, with the plans of decision 46. In the dry races, every car follows the rival rules.
+
+| | Alder Park | Port Sella | Cinder Flats | Greywater |
+|---|---|---|---|---|
+| Typical first stop, soft / medium / hard starters | 15 / 18 / 21 | 17 / 19 / 21 | 10 / 14 / 21 | 13 / 17 / 22 |
+| Cars that stop twice or more in the dry | 19% | 56% | 100% | 10% |
+| Dry races where a car is lapped | 0% | 5% | 0% | 0% |
+| Races where a car is lapped, rain included | 6% | 17% | 4% | 4% |
+| Races with a rain front | 46% | 40% | 25% | 68% |
+| Races with rain | 32% | 28% | 17% | 48% |
+| Best rain plan, where plans differ | 53% | 51% | 53% | 51% |
+
+Rivals keep the same fixed ages everywhere: 14 laps to cover a stop and 10 for a cheap one (decision 28). Their stops still follow the wear on each track, so no track needs its own rule.
+
+Lapping is most common at Port Sella in the rain. It is 3% of all cars there, rain included, or about three or four cars each time. That was accepted.

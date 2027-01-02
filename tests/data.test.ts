@@ -1,17 +1,30 @@
 import { expect, test } from 'vitest'
-import alderPark from '../src/data/tracks/alder-park.json'
+import { defaultTrack, tracks } from '../src/data/tracks'
 import tyreData from '../src/data/tyres.json'
-import type { Compound, Track, TrackCondition, TyreParams } from '../src/engine/types'
+import type { Compound, TrackCondition, TyreParams } from '../src/engine/types'
 
-// The type annotations make the typecheck fail if a file stops matching the engine types.
-const track: Track = alderPark
+// The type annotation makes the typecheck fail if the file stops matching the engine types.
 const tyres: Record<Compound, TyreParams> = tyreData
 
-test('the track has a whole number of laps and positive times', () => {
+test.each(tracks)('$track.name has a whole number of laps, positive times and a cheaper stop behind the safety car', ({ track }) => {
   expect(Number.isInteger(track.laps)).toBe(true)
   for (const value of [track.laps, track.basePace, track.wearFactor, track.pitLoss, track.safetyCarPitLoss]) {
     expect(value).toBeGreaterThan(0)
   }
+  expect(track.safetyCarPitLoss).toBeLessThan(track.pitLoss)
+  expect(track.rainChance).toBeGreaterThan(0)
+  expect(track.rainChance).toBeLessThan(0.1)
+})
+
+test('every track has its own id, which an address can hold as it is, and its own name', () => {
+  expect(new Set(tracks.map(({ track }) => track.id)).size).toBe(tracks.length)
+  expect(new Set(tracks.map(({ track }) => track.name)).size).toBe(tracks.length)
+  for (const { track } of tracks) expect(track.id).toMatch(/^[a-z]+(-[a-z]+)*$/)
+})
+
+test('old links go to Alder Park', () => {
+  expect(defaultTrack.id).toBe('alder-park')
+  expect(tracks[0]?.track).toBe(defaultTrack)
 })
 
 test('softer tyres are faster when new and wear out sooner', () => {
@@ -30,6 +43,11 @@ test('each kind of tyre is the fastest one on its own track', () => {
   expect([fastest('dry'), fastest('damp'), fastest('wet')]).toEqual(['soft', 'intermediate', 'wet'])
 })
 
-test('the live track has the chance of rain that the strategy was checked with (decision 46)', () => {
-  expect(track.rainChance).toBe(0.012)
+test('each track has the chance of rain that its strategy was checked with (decisions 46 and 58)', () => {
+  expect(Object.fromEntries(tracks.map(({ track }) => [track.id, track.rainChance]))).toEqual({
+    'alder-park': 0.012,
+    'port-sella': 0.008,
+    'cinder-flats': 0.005,
+    greywater: 0.025,
+  })
 })

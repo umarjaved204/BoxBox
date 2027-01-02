@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { COMPOUND_PENALTY } from '../engine/step'
 import { needsSecondCompound } from '../engine/tyres'
-import type { Compound } from '../engine/types'
+import type { Compound, Track } from '../engine/types'
 import { GapChart } from './GapChart'
 import { NewRaceDialog } from './NewRaceDialog'
 import { PitCall } from './PitCall'
@@ -17,7 +17,8 @@ const tabs = ['Tower', 'Chart'] as const
 
 interface Props {
   view: RunnerView
-  seedProblem?: string
+  /** What is wrong with the page address. */
+  addressProblems?: string[]
   onNextLap: () => void
   onPlaying: (playing: boolean) => void
   onSpeed: (speed: Speed) => void
@@ -26,12 +27,12 @@ interface Props {
   onRewind: (lap: number) => void
   onPredict: () => void
   onCancelPrediction: () => void
-  onNewRace: (seed?: number) => void
+  onNewRace: (track: Track, seed?: number) => void
 }
 
 export function PitWall({
   view,
-  seedProblem,
+  addressProblems = [],
   onNextLap,
   onPlaying,
   onSpeed,
@@ -86,9 +87,10 @@ export function PitWall({
             How it works<span className="sr-only"> (opens a new tab)</span>
           </a>
           <NewRaceDialog
+            current={track}
             onOpen={() => onPlaying(false)}
-            onStart={(newSeed) => {
-              onNewRace(newSeed)
+            onStart={(newTrack, newSeed) => {
+              onNewRace(newTrack, newSeed)
               // Otherwise focus returns to New race, and Space would open the dialog again.
               controls.current?.focus()
             }}
@@ -186,11 +188,11 @@ export function PitWall({
             {race.error}
           </p>
         )}
-        {seedProblem && (
-          <p role="alert" className="rounded border border-medium p-3 text-medium">
-            {seedProblem}
+        {addressProblems.map((problem) => (
+          <p key={problem} role="alert" className="rounded border border-medium p-3 text-medium">
+            {problem}
           </p>
-        )}
+        ))}
         {now && (
           <div className="flex flex-1 flex-col gap-2 md:gap-4 xl:grid xl:grid-cols-2 xl:items-start">
             <div className={tab === 'Tower' ? '' : 'max-md:hidden'}>

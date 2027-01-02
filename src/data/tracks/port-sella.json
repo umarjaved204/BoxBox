@@ -1,0 +1,10 @@
+{
+  "id": "port-sella",
+  "name": "Port Sella",
+  "laps": 64,
+  "basePace": 76,
+  "wearFactor": 0.8,
+  "pitLoss": 25,
+  "safetyCarPitLoss": 14,
+  "rainChance": 0.008
+}
